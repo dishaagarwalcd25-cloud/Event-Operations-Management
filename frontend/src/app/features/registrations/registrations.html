@@ -1,0 +1,618 @@
+<div class="min-w-0 space-y-6 animate-fade-in">
+  <!-- Header -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h2 class="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+        <span class="text-gradient">Registrations</span>
+      </h2>
+      <p class="mt-1 text-sm text-slate-400">
+        Manage attendee tickets, check-in statuses, capacity limits, and CSV exports.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="loading() || filtered().length === 0"
+        (click)="exportCsv()"
+      >
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"
+          />
+        </svg>
+        <span>Export CSV</span>
+      </button>
+
+      <button type="button" class="btn-gradient" (click)="openCreateModal()">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        <span>Add registration</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Filters Bar -->
+  <section class="glass p-4 sm:p-5" aria-label="Filter registrations">
+    <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div class="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+        <!-- Event Select -->
+        <div class="sm:w-64">
+          <select
+            class="select-glass"
+            [value]="selectedEventId() === null ? '' : selectedEventId()"
+            (change)="onEventFilterChange($event)"
+            aria-label="Filter registrations by event"
+          >
+            <option value="">All events</option>
+            @for (evt of events(); track evt.id) {
+              <option [value]="evt.id">{{ evt.title }} ({{ evt.eventCode }})</option>
+            }
+          </select>
+        </div>
+
+        <!-- Search Box -->
+        <div class="relative flex-1">
+          <svg
+            class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="m21 21-4.35-4.35M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z"
+            />
+          </svg>
+          <input
+            type="search"
+            class="input-glass reg-search-input"
+            placeholder="Search by attendee name, email, ticket or event code..."
+            [value]="searchQuery()"
+            (input)="onSearchInput($event)"
+            aria-label="Search registrations by attendee name, email, ticket code, or event code"
+          />
+          @if (searchQuery().length > 0) {
+            <button
+              type="button"
+              class="absolute top-1/2 right-2 -translate-y-1/2 rounded-md border border-slate-700/70 bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium text-slate-300 transition-colors hover:border-violet-400/50 hover:text-white"
+              (click)="clearSearch()"
+              aria-label="Clear search"
+            >
+              Clear
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-3 md:justify-end">
+        @if (!loading() && !error()) {
+          <span class="text-xs font-medium text-slate-400">
+            Showing {{ filtered().length }}
+            {{ filtered().length === 1 ? 'registration' : 'registrations' }}
+          </span>
+        }
+        @if (hasActiveFilters()) {
+          <button type="button" class="btn-secondary py-1.5 px-3 text-xs" (click)="clearFilters()">
+            Reset
+          </button>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Selected Event Capacity Card -->
+  @if (selectedEvent(); as evt) {
+    @if (eventCapacityCounts(); as counts) {
+      @let pct = selectedEventUtilizationPct();
+      <section class="glass hover-glow animate-slide-up p-5 sm:p-6" aria-label="Event registration capacity">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span
+                class="rounded-md border border-slate-700/70 bg-slate-900/80 px-2 py-0.5 font-mono text-xs font-medium text-violet-300"
+              >
+                {{ evt.eventCode }}
+              </span>
+              <h3 class="font-display text-base font-semibold text-white">{{ evt.title }}</h3>
+            </div>
+            <p class="mt-1 text-xs text-slate-400">
+              Active registrations:
+              <span class="font-semibold text-emerald-300">{{ counts.active | number }}</span>
+              / {{ evt.maxCapacity | number }} max capacity
+              <span class="mx-1.5 text-slate-600">·</span>
+              Cancelled:
+              <span class="font-semibold text-rose-300">{{ counts.cancelled | number }}</span>
+            </p>
+          </div>
+
+          <div class="text-left sm:text-right">
+            <span class="font-display text-2xl font-bold text-gradient">{{ pct }}%</span>
+            <p class="text-[11px] uppercase tracking-wider text-slate-400">Capacity used</p>
+          </div>
+        </div>
+
+        <div
+          class="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-slate-800/90 ring-1 ring-slate-700/60"
+          role="progressbar"
+          [attr.aria-valuenow]="pct"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-label]="evt.title + ' capacity ' + pct + '%'"
+        >
+          <div
+            class="h-full rounded-full bg-gradient-to-r transition-all duration-500 {{ capacityBarClass() }}"
+            [style.width.%]="pct"
+          ></div>
+        </div>
+      </section>
+    }
+  }
+
+  <!-- Main Content States -->
+  @if (loading()) {
+    <app-loading-skeleton variant="table" [rows]="5" [columns]="6" />
+  } @else if (error(); as err) {
+    <section class="glass animate-slide-up border-rose-500/35 p-6 sm:p-8" role="alert">
+      <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+        <div class="flex items-start gap-4">
+          <div
+            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-rose-400/30 bg-rose-500/15 text-rose-300"
+          >
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
+              />
+            </svg>
+          </div>
+          <div>
+            <h3 class="font-display text-lg font-semibold text-white">Unable to load registrations</h3>
+            <p class="mt-1 text-sm text-rose-200/90">{{ err.message }}</p>
+            @if (err.details.length > 0) {
+              <ul class="mt-3 list-inside list-disc space-y-1 text-xs text-slate-300">
+                @for (detail of err.details; track detail) {
+                  <li>{{ detail }}</li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+
+        <button type="button" class="btn-secondary shrink-0" (click)="retryLoad()">
+          Retry
+        </button>
+      </div>
+    </section>
+  } @else if (allRegistrations().length === 0) {
+    <app-empty-state
+      icon="inbox"
+      title="No registrations yet"
+      description="Register your first attendee to issue a ticket and track event attendance."
+      actionLabel="Add registration"
+      (action)="openCreateModal()"
+    />
+  } @else if (filtered().length === 0) {
+    <app-empty-state
+      icon="search"
+      title="No registrations match your search"
+      description="Try adjusting your search query or selected event filter."
+      actionLabel="Clear filters"
+      (action)="clearFilters()"
+    />
+  } @else {
+    <!-- Desktop Glass Table (lg and up) -->
+    <section class="glass hover-glow animate-slide-up hidden min-w-0 p-3 lg:block" aria-label="Registrations table">
+      <div class="table-glass-wrapper reg-table-wrapper">
+        <table class="table-glass reg-table text-sm">
+          <thead>
+            <tr>
+              <th>Ticket</th>
+              <th>Attendee</th>
+              <th>Email</th>
+              <th class="hidden xl:table-cell">Phone</th>
+              <th>Event</th>
+              <th>Status</th>
+              <th class="hidden xl:table-cell">Registered</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (reg of filtered(); track reg.id) {
+              <tr class="group">
+                <td class="whitespace-nowrap">
+                  <span
+                    class="inline-block whitespace-nowrap rounded-md border border-slate-700/70 bg-slate-900/80 px-2 py-0.5 font-mono text-xs font-medium text-cyan-300"
+                  >
+                    {{ reg.ticketCode }}
+                  </span>
+                </td>
+                <td class="max-w-40">
+                  <div class="truncate font-medium text-white" [title]="reg.attendeeName">
+                    {{ reg.attendeeName }}
+                  </div>
+                  <!-- Compact row details below xl -->
+                  <div class="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-400 xl:hidden">
+                    <span>{{ reg.phone || 'No phone' }}</span>
+                    <span>·</span>
+                    <span>
+                      @if (hasTimeComponent(reg.registrationDate)) {
+                        {{ reg.registrationDate | date: 'MMM d, y, h:mm a' }}
+                      } @else {
+                        {{ reg.registrationDate | date: 'mediumDate' }}
+                      }
+                    </span>
+                  </div>
+                </td>
+                <td class="max-w-44 text-slate-300">
+                  <div class="truncate" [title]="reg.attendeeEmail">{{ reg.attendeeEmail }}</div>
+                </td>
+                <td class="hidden whitespace-nowrap text-slate-300 xl:table-cell">
+                  {{ reg.phone || '—' }}
+                </td>
+                <td class="whitespace-nowrap">
+                  <span
+                    class="inline-block whitespace-nowrap rounded-md border border-slate-700/70 bg-slate-900/80 px-2 py-0.5 font-mono text-xs font-medium text-violet-300"
+                    [title]="reg.event.title"
+                  >
+                    {{ reg.event.eventCode }}
+                  </span>
+                </td>
+                <td class="whitespace-nowrap">
+                  <app-status-badge [text]="reg.status" />
+                </td>
+                <td class="hidden whitespace-nowrap text-xs text-slate-300 xl:table-cell">
+                  @if (hasTimeComponent(reg.registrationDate)) {
+                    {{ reg.registrationDate | date: 'MMM d, y, h:mm a' }}
+                  } @else {
+                    {{ reg.registrationDate | date: 'mediumDate' }}
+                  }
+                </td>
+                <td class="whitespace-nowrap">
+                  <div class="flex items-center justify-end gap-1">
+                    <button
+                      type="button"
+                      class="icon-action-btn icon-action-edit"
+                      title="Edit registration"
+                      aria-label="Edit registration"
+                      (click)="openEditModal(reg)"
+                    >
+                      <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125"
+                        />
+                      </svg>
+                    </button>
+
+                    @if (reg.status !== 'CANCELLED') {
+                      <button
+                        type="button"
+                        class="icon-action-btn icon-action-cancel"
+                        [title]="cancellingId() === reg.id ? 'Cancelling...' : 'Cancel registration'"
+                        aria-label="Cancel registration"
+                        [disabled]="cancellingId() === reg.id"
+                        (click)="cancelRegistration(reg)"
+                      >
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                        </svg>
+                      </button>
+                    }
+
+                    <button
+                      type="button"
+                      class="icon-action-btn icon-action-delete"
+                      [title]="deletingId() === reg.id ? 'Deleting...' : 'Delete registration'"
+                      aria-label="Delete registration"
+                      [disabled]="deletingId() === reg.id"
+                      (click)="deleteRegistration(reg)"
+                    >
+                      <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Stacked Cards (below lg) -->
+    <section class="space-y-3 lg:hidden" aria-label="Registrations list">
+      @for (reg of filtered(); track reg.id; let idx = $index) {
+        <article
+          class="glass hover-glow animate-slide-up p-4 space-y-3"
+          [style.animation-delay.ms]="idx * 40"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span
+                class="whitespace-nowrap rounded-md border border-slate-700/70 bg-slate-900/80 px-2.5 py-0.5 font-mono text-xs font-medium text-cyan-300"
+              >
+                {{ reg.ticketCode }}
+              </span>
+              <span
+                class="whitespace-nowrap rounded-md border border-slate-700/70 bg-slate-900/80 px-2 py-0.5 font-mono text-[11px] font-medium text-violet-300"
+              >
+                {{ reg.event.eventCode }}
+              </span>
+            </div>
+            <app-status-badge [text]="reg.status" />
+          </div>
+
+          <div>
+            <h3 class="font-display text-base font-semibold text-white">{{ reg.attendeeName }}</h3>
+            <p class="mt-0.5 text-xs text-slate-400 break-all">{{ reg.attendeeEmail }}</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 rounded-xl border border-slate-800/70 bg-slate-900/45 p-3 text-xs">
+            <div>
+              <span class="block text-slate-400">Phone</span>
+              <span class="mt-0.5 block font-medium text-slate-200">{{ reg.phone || '—' }}</span>
+            </div>
+            <div>
+              <span class="block text-slate-400">Registered</span>
+              <span class="mt-0.5 block font-medium text-slate-200">
+                @if (hasTimeComponent(reg.registrationDate)) {
+                  {{ reg.registrationDate | date: 'MMM d, y, h:mm a' }}
+                } @else {
+                  {{ reg.registrationDate | date: 'mediumDate' }}
+                }
+              </span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+            <button type="button" class="action-btn action-btn-edit" (click)="openEditModal(reg)">
+              Edit
+            </button>
+            @if (reg.status !== 'CANCELLED') {
+              <button
+                type="button"
+                class="action-btn action-btn-cancel"
+                [disabled]="cancellingId() === reg.id"
+                (click)="cancelRegistration(reg)"
+              >
+                {{ cancellingId() === reg.id ? 'Cancelling...' : 'Cancel' }}
+              </button>
+            }
+            <button
+              type="button"
+              class="action-btn action-btn-delete"
+              [disabled]="deletingId() === reg.id"
+              (click)="deleteRegistration(reg)"
+            >
+              {{ deletingId() === reg.id ? 'Deleting...' : 'Delete' }}
+            </button>
+          </div>
+        </article>
+      }
+    </section>
+  }
+</div>
+
+<!-- Add / Edit Registration Glass Modal -->
+@if (formModalOpen()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm animate-fade-in"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="registration-form-modal-title"
+    (click)="closeFormModal()"
+  >
+    <div
+      class="glass animate-slide-up max-h-[90vh] w-full max-w-xl overflow-y-auto border-slate-600/35 p-6 shadow-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-start justify-between gap-4 border-b border-slate-800/70 pb-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h3 id="registration-form-modal-title" class="font-display text-xl font-semibold text-white">
+              {{ editingRegistration() ? 'Edit Registration' : 'Add Registration' }}
+            </h3>
+            @if (editingRegistration(); as editing) {
+              <span
+                class="rounded-md border border-slate-700/70 bg-slate-900/80 px-2 py-0.5 font-mono text-xs font-medium text-cyan-300"
+              >
+                {{ editing.ticketCode }}
+              </span>
+            }
+          </div>
+          <p class="mt-0.5 text-xs text-slate-400">
+            {{
+              editingRegistration()
+                ? 'Update attendee details, assigned event, or ticket status.'
+                : 'Register an attendee for an event. Ticket code is generated automatically.'
+            }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-800/70 hover:text-white disabled:opacity-40"
+          [disabled]="saving()"
+          (click)="closeFormModal()"
+          aria-label="Close modal"
+        >
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Backend validation / conflict error banner -->
+      @if (formError(); as err) {
+        <div
+          class="mt-4 rounded-xl border border-rose-500/45 bg-rose-500/15 p-4 text-sm text-rose-100 animate-fade-in"
+          role="alert"
+        >
+          <div class="flex items-start gap-2.5">
+            <svg
+              class="mt-0.5 h-4 w-4 shrink-0 text-rose-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
+              />
+            </svg>
+            <div class="min-w-0 flex-1">
+              <p class="font-medium text-rose-100">{{ err.message }}</p>
+              @if (err.details.length > 0) {
+                <ul class="mt-2 list-inside list-disc space-y-1 text-xs text-rose-200/95">
+                  @for (detail of err.details; track detail) {
+                    <li>{{ detail }}</li>
+                  }
+                </ul>
+              }
+            </div>
+          </div>
+        </div>
+      }
+
+      <form class="mt-5 space-y-4" [formGroup]="registrationForm" (ngSubmit)="submitRegistrationForm()" novalidate>
+        <!-- Event -->
+        <div>
+          <label for="regEvent" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Event <span class="text-rose-400">*</span>
+          </label>
+          <select
+            id="regEvent"
+            formControlName="eventId"
+            class="select-glass"
+            [class.input-invalid]="showFieldError('eventId')"
+          >
+            <option [ngValue]="null" disabled>Select an event...</option>
+            @for (evt of events(); track evt.id) {
+              <option [ngValue]="evt.id">{{ evt.title }} ({{ evt.eventCode }})</option>
+            }
+          </select>
+          @if (getFieldError('eventId'); as msg) {
+            <p class="mt-1.5 text-xs text-rose-400">{{ msg }}</p>
+          }
+        </div>
+
+        <!-- Attendee Name -->
+        <div>
+          <label for="regAttendeeName" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Attendee Name <span class="text-rose-400">*</span>
+          </label>
+          <input
+            id="regAttendeeName"
+            type="text"
+            formControlName="attendeeName"
+            class="input-glass"
+            [class.input-invalid]="showFieldError('attendeeName')"
+            placeholder="e.g. Jordan Rivera"
+            maxlength="120"
+          />
+          @if (getFieldError('attendeeName'); as msg) {
+            <p class="mt-1.5 text-xs text-rose-400">{{ msg }}</p>
+          }
+        </div>
+
+        <!-- Attendee Email -->
+        <div>
+          <label for="regAttendeeEmail" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Attendee Email <span class="text-rose-400">*</span>
+          </label>
+          <input
+            id="regAttendeeEmail"
+            type="email"
+            formControlName="attendeeEmail"
+            class="input-glass"
+            [class.input-invalid]="showFieldError('attendeeEmail')"
+            placeholder="e.g. jordan.rivera@example.com"
+            maxlength="150"
+          />
+          @if (getFieldError('attendeeEmail'); as msg) {
+            <p class="mt-1.5 text-xs text-rose-400">{{ msg }}</p>
+          }
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <!-- Phone -->
+          <div>
+            <label for="regPhone" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+              Phone <span class="text-slate-500 font-normal normal-case">(optional)</span>
+            </label>
+            <input
+              id="regPhone"
+              type="tel"
+              formControlName="phone"
+              class="input-glass"
+              [class.input-invalid]="showFieldError('phone')"
+              placeholder="e.g. +1 (555) 890-1234"
+              maxlength="25"
+            />
+            @if (getFieldError('phone'); as msg) {
+              <p class="mt-1.5 text-xs text-rose-400">{{ msg }}</p>
+            }
+          </div>
+
+          <!-- Status -->
+          <div>
+            <label for="regStatus" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+              Status <span class="text-rose-400">*</span>
+            </label>
+            <select
+              id="regStatus"
+              formControlName="status"
+              class="select-glass"
+              [class.input-invalid]="showFieldError('status')"
+            >
+              @for (status of registrationStatuses; track status) {
+                <option [value]="status">{{ status }}</option>
+              }
+            </select>
+            @if (getFieldError('status'); as msg) {
+              <p class="mt-1.5 text-xs text-rose-400">{{ msg }}</p>
+            }
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-800/70 pt-4">
+          <button type="button" class="btn-secondary" [disabled]="saving()" (click)="closeFormModal()">
+            Cancel
+          </button>
+          <button type="submit" class="btn-gradient" [disabled]="saving()">
+            @if (saving()) {
+              <svg class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                <path
+                  class="opacity-80"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 0 1 8-8V1a11 11 0 0 0-11 11h3Z"
+                ></path>
+              </svg>
+              <span>Saving...</span>
+            } @else {
+              <span>{{ editingRegistration() ? 'Save changes' : 'Create registration' }}</span>
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

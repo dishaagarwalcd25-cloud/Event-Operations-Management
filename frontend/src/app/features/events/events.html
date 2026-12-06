@@ -1,0 +1,327 @@
+<div class="space-y-6 animate-fade-in">
+  <!-- Header -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h2 class="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+        <span class="text-gradient">Events</span>
+      </h2>
+      <p class="mt-1 text-sm text-slate-400">
+        Plan conferences, workshops, and internal operations with live registration capacity tracking.
+      </p>
+    </div>
+
+    <a routerLink="/events/new" class="btn-gradient self-start sm:self-auto">
+      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+      </svg>
+      <span>Create event</span>
+    </a>
+  </div>
+
+  <!-- Search & Status Filter Bar -->
+  <section class="glass p-4 sm:p-5" aria-label="Filter events">
+    <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div class="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+        <!-- Search input -->
+        <div class="relative flex-1">
+          <svg
+            class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="m21 21-4.35-4.35M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z"
+            />
+          </svg>
+          <input
+            type="search"
+            class="input-glass"
+            placeholder="Search by code, title, or type..."
+            [value]="searchQuery()"
+            (input)="onSearchInput($event)"
+            aria-label="Search events by code, title, or type"
+          />
+          @if (searchQuery().length > 0) {
+            <button
+              type="button"
+              class="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-800/80 hover:text-white"
+              (click)="searchQuery.set('')"
+              aria-label="Clear search"
+            >
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+              </svg>
+            </button>
+          }
+        </div>
+
+        <!-- Status filter -->
+        <div class="sm:w-52">
+          <select
+            class="select-glass"
+            [value]="statusFilter()"
+            (change)="onStatusFilterChange($event)"
+            aria-label="Filter by event status"
+          >
+            <option value="ALL">All statuses</option>
+            <option value="DRAFT">DRAFT</option>
+            <option value="PUBLISHED">PUBLISHED</option>
+            <option value="ONGOING">ONGOING</option>
+            <option value="COMPLETED">COMPLETED</option>
+            <option value="CANCELLED">CANCELLED</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-3 md:justify-end">
+        @if (!loading() && !error()) {
+          <span class="text-xs font-medium text-slate-400">
+            Showing {{ filteredEvents().length }} of {{ events().length }}
+            {{ events().length === 1 ? 'event' : 'events' }}
+          </span>
+        }
+        @if (hasActiveFilters()) {
+          <button type="button" class="btn-secondary py-1.5 px-3 text-xs" (click)="clearFilters()">
+            Clear
+          </button>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content States -->
+  @if (loading()) {
+    <app-loading-skeleton variant="table" [rows]="5" [columns]="7" />
+  } @else if (error(); as err) {
+    <section class="glass animate-slide-up border-rose-500/35 p-6 sm:p-8" role="alert">
+      <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+        <div class="flex items-start gap-4">
+          <div
+            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-rose-400/30 bg-rose-500/15 text-rose-300"
+          >
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
+              />
+            </svg>
+          </div>
+          <div>
+            <h3 class="font-display text-lg font-semibold text-white">Unable to load events</h3>
+            <p class="mt-1 text-sm text-rose-200/90">{{ err.message }}</p>
+            @if (err.details.length > 0) {
+              <ul class="mt-3 list-inside list-disc space-y-1 text-xs text-slate-300">
+                @for (detail of err.details; track detail) {
+                  <li>{{ detail }}</li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+
+        <button type="button" class="btn-secondary shrink-0" (click)="loadEvents()">
+          Retry
+        </button>
+      </div>
+    </section>
+  } @else if (events().length === 0) {
+    <app-empty-state
+      icon="calendar"
+      title="No events created yet"
+      description="Create your first event to start scheduling sessions and tracking registrations."
+    >
+      <a routerLink="/events/new" class="btn-gradient mt-5">Create event</a>
+    </app-empty-state>
+  } @else if (filteredEvents().length === 0) {
+    <app-empty-state
+      icon="search"
+      title="No matching events"
+      description="No events match your current search query or status filter."
+      actionLabel="Clear filters"
+      (action)="clearFilters()"
+    />
+  } @else {
+    <!-- Desktop Glass Table -->
+    <section class="glass hover-glow animate-slide-up hidden p-4 md:block" aria-label="Events table">
+      <div class="table-glass-wrapper">
+        <table class="table-glass">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Title</th>
+              <th>Type</th>
+              <th>Dates</th>
+              <th>Status</th>
+              <th>Capacity</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (event of filteredEvents(); track event.id) {
+              @let active = getActiveCount(event.id);
+              @let pct = getUtilizationPct(event);
+              <tr class="group">
+                <td>
+                  <span
+                    class="inline-block rounded-md border border-slate-700/70 bg-slate-900/80 px-2.5 py-0.5 font-mono text-xs font-medium text-violet-300"
+                  >
+                    {{ event.eventCode }}
+                  </span>
+                </td>
+                <td>
+                  <a
+                    [routerLink]="['/events', event.id]"
+                    class="font-medium text-white transition-colors hover:text-violet-300"
+                  >
+                    {{ event.title }}
+                  </a>
+                </td>
+                <td>
+                  <span
+                    class="inline-flex items-center rounded-md border border-slate-700/70 bg-slate-800/60 px-2 py-0.5 text-xs font-medium text-slate-300"
+                  >
+                    {{ event.eventType }}
+                  </span>
+                </td>
+                <td class="whitespace-nowrap text-xs text-slate-300">
+                  <div>{{ event.startDate | date: 'mediumDate' }}</div>
+                  @if (event.endDate !== event.startDate) {
+                    <div class="text-slate-400">to {{ event.endDate | date: 'mediumDate' }}</div>
+                  }
+                </td>
+                <td>
+                  <app-status-badge [text]="event.status" />
+                </td>
+                <td class="min-w-44">
+                  <div class="mb-1 flex items-center justify-between gap-2 text-xs">
+                    <span class="font-medium text-slate-200">
+                      {{ active | number }} / {{ event.maxCapacity | number }}
+                    </span>
+                    <span class="text-violet-300">{{ pct }}%</span>
+                  </div>
+                  <div
+                    class="h-1.5 w-full overflow-hidden rounded-full bg-slate-800/90 ring-1 ring-slate-700/50"
+                    role="progressbar"
+                    [attr.aria-valuenow]="pct"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    [attr.aria-label]="event.title + ' capacity ' + pct + '%'"
+                  >
+                    <div
+                      class="h-full rounded-full bg-gradient-to-r transition-all duration-500 {{
+                        getCapacityBarClass(pct)
+                      }}"
+                      [style.width.%]="pct"
+                    ></div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex items-center justify-end gap-2">
+                    <a [routerLink]="['/events', event.id]" class="action-btn action-btn-view">
+                      View
+                    </a>
+                    <a [routerLink]="['/events', event.id, 'edit']" class="action-btn action-btn-edit">
+                      Edit
+                    </a>
+                    <button
+                      type="button"
+                      class="action-btn action-btn-delete"
+                      [disabled]="deletingId() === event.id"
+                      (click)="deleteEvent(event)"
+                    >
+                      {{ deletingId() === event.id ? 'Deleting...' : 'Delete' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Mobile Stacked Cards -->
+    <section class="space-y-3 md:hidden" aria-label="Events list">
+      @for (event of filteredEvents(); track event.id; let idx = $index) {
+        @let active = getActiveCount(event.id);
+        @let pct = getUtilizationPct(event);
+        <article
+          class="glass hover-glow animate-slide-up p-4 space-y-3"
+          [style.animation-delay.ms]="idx * 40"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span
+                class="rounded-md border border-slate-700/70 bg-slate-900/80 px-2.5 py-0.5 font-mono text-xs font-medium text-violet-300"
+              >
+                {{ event.eventCode }}
+              </span>
+              <span
+                class="rounded-md border border-slate-700/70 bg-slate-800/60 px-2 py-0.5 text-[11px] font-medium text-slate-300"
+              >
+                {{ event.eventType }}
+              </span>
+            </div>
+            <app-status-badge [text]="event.status" />
+          </div>
+
+          <div>
+            <a
+              [routerLink]="['/events', event.id]"
+              class="font-display text-base font-semibold text-white hover:text-violet-300"
+            >
+              {{ event.title }}
+            </a>
+            <p class="mt-1 text-xs text-slate-400">
+              {{ event.startDate | date: 'mediumDate' }}
+              @if (event.endDate !== event.startDate) {
+                – {{ event.endDate | date: 'mediumDate' }}
+              }
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-slate-800/70 bg-slate-900/45 p-3">
+            <div class="mb-1.5 flex items-center justify-between text-xs">
+              <span class="text-slate-400">Capacity</span>
+              <span class="font-medium text-slate-200">
+                {{ active | number }} / {{ event.maxCapacity | number }}
+                <span class="ml-1 text-violet-300">({{ pct }}%)</span>
+              </span>
+            </div>
+            <div class="h-1.5 w-full overflow-hidden rounded-full bg-slate-800/90 ring-1 ring-slate-700/50">
+              <div
+                class="h-full rounded-full bg-gradient-to-r transition-all duration-500 {{
+                  getCapacityBarClass(pct)
+                }}"
+                [style.width.%]="pct"
+              ></div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+            <a [routerLink]="['/events', event.id]" class="action-btn action-btn-view">
+              View
+            </a>
+            <a [routerLink]="['/events', event.id, 'edit']" class="action-btn action-btn-edit">
+              Edit
+            </a>
+            <button
+              type="button"
+              class="action-btn action-btn-delete"
+              [disabled]="deletingId() === event.id"
+              (click)="deleteEvent(event)"
+            >
+              {{ deletingId() === event.id ? 'Deleting...' : 'Delete' }}
+            </button>
+          </div>
+        </article>
+      }
+    </section>
+  }
+</div>

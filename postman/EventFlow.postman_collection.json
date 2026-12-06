@@ -1,0 +1,1103 @@
+{
+  "info": {
+    "_postman_id": "e7f4b2a1-9c3d-4f6a-8b1e-2027eventops",
+    "name": "EventFlow - Event Operations Management API",
+    "description": "Postman Collection v2.1 for the EventFlow Spring Boot REST API (http://localhost:8080/api) using seed data IDs from database/seed.sql.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "GET Dashboard Summary (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dashboard",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "dashboard"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Venues",
+      "item": [
+        {
+          "name": "GET All Venues (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/venues",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "venues"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Venue by ID (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/venues/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "venues", "1"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Create Venue (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"venueCode\": \"VEN-004\",\n  \"name\": \"Aurora Horizon Lounge\",\n  \"location\": \"Block C, Level 4\",\n  \"address\": \"88 Innovation Drive\",\n  \"city\": \"Pune\",\n  \"capacity\": 180,\n  \"facilities\": \"4K Display Wall, Wireless Microphones, Breakout Pods\",\n  \"status\": \"AVAILABLE\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/venues",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "venues"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Update Venue (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"venueCode\": \"VEN-003\",\n  \"name\": \"SynthWave Seminar Hall\",\n  \"location\": \"Innovation Wing, Level 2\",\n  \"address\": \"45 Cyber Boulevard\",\n  \"city\": \"Hyderabad\",\n  \"capacity\": 220,\n  \"facilities\": \"Acoustic Panels, Live Stream Rig, Modular Seating, Upgraded AV\",\n  \"status\": \"AVAILABLE\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/venues/3",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "venues", "3"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Venue (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/venues/4",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "venues", "4"]
+            },
+            "description": "Deletes the newly created venue (id 4). Seed venues 1 and 2 have sessions and return 409 on DELETE."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Events",
+      "item": [
+        {
+          "name": "GET All Events (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Event by ID (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/events/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "1"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Create Event (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventCode\": \"EVT-2027-03\",\n  \"title\": \"Cloud Native Operations Forum\",\n  \"eventType\": \"INTERNAL\",\n  \"description\": \"Internal engineering forum covering SRE, observability, and deployment automation.\",\n  \"startDate\": \"2027-05-10\",\n  \"endDate\": \"2027-05-11\",\n  \"maxCapacity\": 150,\n  \"status\": \"PUBLISHED\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Update Event (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventCode\": \"EVT-2027-02\",\n  \"title\": \"Quantum & CyberSec Conclave\",\n  \"eventType\": \"WORKSHOP\",\n  \"description\": \"Hands-on security operations and quantum-safe cryptography workshops.\",\n  \"startDate\": \"2027-04-12\",\n  \"endDate\": \"2027-04-13\",\n  \"maxCapacity\": 100,\n  \"status\": \"PUBLISHED\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/events/2",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "2"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Event (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/events/3",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "3"]
+            },
+            "description": "Deletes the newly created event (id 3). Seed events 1 and 2 have active registrations and return 409 on DELETE."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Speakers",
+      "item": [
+        {
+          "name": "GET All Speakers (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/speakers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "speakers"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Speaker by ID (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/speakers/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "speakers", "1"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Create Speaker (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Siddharth Kulkarni\",\n  \"email\": \"siddharth.k@cloudmesh.io\",\n  \"phone\": \"+91-9876507788\",\n  \"organization\": \"CloudMesh Systems\",\n  \"expertise\": \"Platform Engineering & GitOps\",\n  \"bio\": \"Staff platform engineer specializing in Kubernetes control planes.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/speakers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "speakers"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Update Speaker (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Meera Krishnan\",\n  \"email\": \"meera.k@quantumedge.in\",\n  \"phone\": \"+91-9876505566\",\n  \"organization\": \"QuantumEdge India\",\n  \"expertise\": \"Post-Quantum Cryptography & TLS\",\n  \"bio\": \"Author and cryptography lead building enterprise migration frameworks.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/speakers/3",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "speakers", "3"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Speaker (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/speakers/4",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "speakers", "4"]
+            },
+            "description": "Deletes the newly created speaker (id 4). Seed speakers 1-3 have sessions and return 409 on DELETE."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Sessions",
+      "item": [
+        {
+          "name": "GET All Sessions (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "sessions"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Sessions by Event ID (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions?eventId=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "sessions"],
+              "query": [
+                {
+                  "key": "eventId",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Session by ID (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "sessions", "1"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Create Session (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Observability Pipelines with OpenTelemetry\",\n  \"description\": \"Collecting distributed traces and metrics across high-throughput services.\",\n  \"event\": { \"id\": 1 },\n  \"venue\": { \"id\": 2 },\n  \"speaker\": { \"id\": 3 },\n  \"startTime\": \"2027-03-16T10:00:00\",\n  \"endTime\": \"2027-03-16T11:30:00\",\n  \"sessionCapacity\": 80\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "sessions"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Update Session (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Cloud Runtime Forensics & Threat Hunting\",\n  \"description\": \"Capturing telemetry and isolating compromised workloads in real time.\",\n  \"event\": { \"id\": 2 },\n  \"venue\": { \"id\": 1 },\n  \"speaker\": { \"id\": 2 },\n  \"startTime\": \"2027-04-13T10:00:00\",\n  \"endTime\": \"2027-04-13T12:30:00\",\n  \"sessionCapacity\": 120\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/5",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "sessions", "5"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Session (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/6",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "sessions", "6"]
+            },
+            "description": "Deletes the newly created session (id 6)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Registrations",
+      "item": [
+        {
+          "name": "GET All Registrations (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/registrations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "registrations"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Registration by ID (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/registrations/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "registrations", "1"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Create Registration (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": { \"id\": 1 },\n  \"attendeeName\": \"Kabir Malhotra\",\n  \"attendeeEmail\": \"kabir.m@college.edu\",\n  \"phone\": \"+91-9123456799\",\n  \"status\": \"CONFIRMED\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/registrations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "registrations"]
+            },
+            "description": "Omits ticketCode so RegistrationService generates a unique EF-YYYY-XXXX ticket code."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Update Registration (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": { \"id\": 1 },\n  \"attendeeName\": \"Rohan Deshmukh\",\n  \"attendeeEmail\": \"rohan.d@college.edu\",\n  \"phone\": \"+91-9123456701\",\n  \"ticketCode\": \"EF-2027-0001\",\n  \"status\": \"CHECKED_IN\",\n  \"registrationDate\": \"2027-02-10T10:15:00\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/registrations/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "registrations", "1"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Registration (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/registrations/5",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "registrations", "5"]
+            },
+            "description": "Deletes the newly created registration (id 5)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Business rule tests",
+      "item": [
+        {
+          "name": "Venue Overlap (Expect 409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 409', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Conflicting Venue Booking\",\n  \"description\": \"Overlaps seed session 1 on Venue 1 (2027-03-15 09:30-11:00).\",\n  \"event\": { \"id\": 1 },\n  \"venue\": { \"id\": 1 },\n  \"speaker\": { \"id\": 3 },\n  \"startTime\": \"2027-03-15T10:00:00\",\n  \"endTime\": \"2027-03-15T11:00:00\",\n  \"sessionCapacity\": 100\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "sessions"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Speaker Overlap (Expect 409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 409', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Double-Booked Speaker Slot\",\n  \"description\": \"Venue 3 is free, but Speaker 1 is booked in seed session 1 (09:30-11:00).\",\n  \"event\": { \"id\": 1 },\n  \"venue\": { \"id\": 3 },\n  \"speaker\": { \"id\": 1 },\n  \"startTime\": \"2027-03-15T10:00:00\",\n  \"endTime\": \"2027-03-15T11:00:00\",\n  \"sessionCapacity\": 100\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "sessions"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Session Capacity Above Venue Capacity (Expect 409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 409', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Oversized Lab Session\",\n  \"description\": \"Venue 2 has capacity 120, but sessionCapacity requests 250.\",\n  \"event\": { \"id\": 1 },\n  \"venue\": { \"id\": 2 },\n  \"speaker\": { \"id\": 3 },\n  \"startTime\": \"2027-03-16T14:00:00\",\n  \"endTime\": \"2027-03-16T15:30:00\",\n  \"sessionCapacity\": 250\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "sessions"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Session Outside Event Dates (Expect 409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 409', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Out-of-Window Session\",\n  \"description\": \"Event 1 runs 2027-03-15 to 2027-03-17, so 2027-03-20 is outside event dates.\",\n  \"event\": { \"id\": 1 },\n  \"venue\": { \"id\": 1 },\n  \"speaker\": { \"id\": 1 },\n  \"startTime\": \"2027-03-20T10:00:00\",\n  \"endTime\": \"2027-03-20T11:30:00\",\n  \"sessionCapacity\": 100\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "sessions"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup - Set Event 2 Capacity to 1 (Expect 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventCode\": \"EVT-2027-02\",\n  \"title\": \"Quantum & CyberSec Conclave\",\n  \"eventType\": \"WORKSHOP\",\n  \"description\": \"Hands-on security operations and quantum-safe cryptography workshops.\",\n  \"startDate\": \"2027-04-12\",\n  \"endDate\": \"2027-04-13\",\n  \"maxCapacity\": 1,\n  \"status\": \"PUBLISHED\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/events/2",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "2"]
+            },
+            "description": "Event 2 already has 1 active seed registration (EF-2027-0004), so setting maxCapacity to 1 makes Event 2 full for the next request."
+          },
+          "response": []
+        },
+        {
+          "name": "Registration When Event Is Full (Expect 409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 409', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": { \"id\": 2 },\n  \"attendeeName\": \"Overflow Attendee\",\n  \"attendeeEmail\": \"overflow.attendee@college.edu\",\n  \"phone\": \"+91-9000000001\",\n  \"status\": \"CONFIRMED\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/registrations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "registrations"]
+            },
+            "description": "Run after 'Setup - Set Event 2 Capacity to 1' so Event 2 is at capacity (1/1)."
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid Input (Expect 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"venueCode\": \"\",\n  \"name\": \"\",\n  \"location\": \"\",\n  \"address\": \"\",\n  \"city\": \"\",\n  \"capacity\": 0,\n  \"status\": \"INVALID_STATUS\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/venues",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "venues"]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+.input-invalid {
+  border-color: rgba(251, 113, 133, 0.7);
+  box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.16);
+}

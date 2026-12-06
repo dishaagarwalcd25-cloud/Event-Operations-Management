@@ -1,0 +1,782 @@
+<div class="space-y-6 animate-fade-in">
+  <!-- Header -->
+  <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <div>
+      <h2 class="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+        <span class="text-gradient">Sessions</span>
+      </h2>
+      <p class="mt-1 text-sm text-slate-400">
+        Schedule agenda tracks, assign venues and speakers, and inspect timetable overlaps.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <!-- View Mode Toggle -->
+      <div
+        class="glass-subtle inline-flex items-center p-1"
+        role="group"
+        aria-label="Sessions view mode"
+      >
+        <button
+          type="button"
+          class="view-toggle-btn"
+          [class.view-toggle-active]="viewMode() === 'timetable'"
+          (click)="viewMode.set('timetable')"
+        >
+          Timetable
+        </button>
+        <button
+          type="button"
+          class="view-toggle-btn"
+          [class.view-toggle-active]="viewMode() === 'table'"
+          (click)="viewMode.set('table')"
+        >
+          Table
+        </button>
+      </div>
+
+      <button type="button" class="btn-gradient" (click)="openCreateModal()">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        <span>Add session</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Event Filter Bar -->
+  <section class="glass p-4 sm:p-5" aria-label="Filter sessions by event">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+        <label for="sessionEventFilter" class="text-xs font-semibold uppercase tracking-wider text-slate-400 whitespace-nowrap">
+          Filter by Event
+        </label>
+        <div class="sm:max-w-sm sm:flex-1">
+          <select
+            id="sessionEventFilter"
+            class="select-glass"
+            [value]="selectedEventId() === null ? '' : selectedEventId()"
+            (change)="onEventFilterChange($event)"
+            aria-label="Filter sessions by event"
+          >
+            <option value="">All events</option>
+            @for (evt of events(); track evt.id) {
+              <option [value]="evt.id">{{ evt.title }} ({{ evt.eventCode }})</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-3 sm:justify-end">
+        @if (!loading() && !error()) {
+          <span class="text-xs font-medium text-slate-400">
+            {{ sortedSessions().length }}
+            {{ sortedSessions().length === 1 ? 'session' : 'sessions' }}
+          </span>
+        }
+        @if (selectedEventId() !== null) {
+          <button type="button" class="btn-secondary py-1.5 px-3 text-xs" (click)="clearEventFilter()">
+            Show all
+          </button>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Content States -->
+  @if (loading()) {
+    <app-loading-skeleton [variant]="viewMode() === 'table' ? 'table' : 'cards'" [rows]="5" [columns]="8" />
+  } @else if (error(); as err) {
+    <section class="glass animate-slide-up border-rose-500/35 p-6 sm:p-8" role="alert">
+      <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+        <div class="flex items-start gap-4">
+          <div
+            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-rose-400/30 bg-rose-500/15 text-rose-300"
+          >
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
+              />
+            </svg>
+          </div>
+          <div>
+            <h3 class="font-display text-lg font-semibold text-white">Unable to load sessions</h3>
+            <p class="mt-1 text-sm text-rose-200/90">{{ err.message }}</p>
+            @if (err.details.length > 0) {
+              <ul class="mt-3 list-inside list-disc space-y-1 text-xs text-slate-300">
+                @for (detail of err.details; track detail) {
+                  <li>{{ detail }}</li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+
+        <button type="button" class="btn-secondary shrink-0" (click)="retryLoad()">
+          Retry
+        </button>
+      </div>
+    </section>
+  } @else if (sortedSessions().length === 0) {
+    @if (selectedEventId() !== null) {
+      <app-empty-state
+        icon="calendar"
+        title="No sessions for this event"
+        description="There are no sessions scheduled for the selected event yet."
+        actionLabel="Add session"
+        (action)="openCreateModal()"
+      >
+        <button type="button" class="btn-secondary mt-3 text-xs" (click)="clearEventFilter()">
+          Show all events
+        </button>
+      </app-empty-state>
+    } @else {
+      <app-empty-state
+        icon="calendar"
+        title="No sessions scheduled yet"
+        description="Add your first session to build the event timetable."
+        actionLabel="Add session"
+        (action)="openCreateModal()"
+      />
+    }
+  } @else if (viewMode() === 'timetable') {
+    <!-- Timetable View -->
+    <div class="space-y-8" aria-label="Sessions timetable">
+      @for (day of timetableDays(); track day.dateKey; let dayIdx = $index) {
+        <section class="space-y-4 animate-slide-up" [style.animation-delay.ms]="dayIdx * 50">
+          <!-- Day Heading -->
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
+            <div class="flex items-center gap-3">
+              <span class="h-2.5 w-2.5 rounded-full bg-gradient-to-r from-violet-400 to-cyan-400 shadow-[0_0_10px_rgba(139,92,246,0.7)]"></span>
+              <h3 class="font-display text-lg font-semibold text-white sm:text-xl">
+                {{ day.dateObj | date: 'EEEE, MMM d, y' }}
+              </h3>
+            </div>
+            <span class="text-xs font-medium text-slate-400">
+              {{ day.totalCount }} {{ day.totalCount === 1 ? 'session' : 'sessions' }}
+            </span>
+          </div>
+
+          <!-- Time Slots within Day -->
+          <div class="space-y-4">
+            @for (slot of day.slots; track slot.timeKey) {
+              <div class="grid gap-4 {{ getSlotGridClass(slot.sessions.length) }}">
+                @for (session of slot.sessions; track session.id) {
+                  <article
+                    class="glass hover-glow group cursor-pointer p-5 text-left transition-all focus:outline-none focus:ring-2 focus:ring-violet-400/60"
+                    tabindex="0"
+                    role="button"
+                    [attr.aria-label]="'View details for ' + session.title"
+                    (click)="openViewModal(session)"
+                    (keydown.enter)="openViewModal(session)"
+                    (keydown.space)="$event.preventDefault(); openViewModal(session)"
+                  >
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300">
+                        <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z" />
+                        </svg>
+                        <span>
+                          {{ session.startTime | date: 'h:mm a' }} – {{ session.endTime | date: 'h:mm a' }}
+                        </span>
+                      </span>
+
+                      <span
+                        class="rounded-md border border-slate-700/70 bg-slate-900/80 px-2 py-0.5 font-mono text-[11px] font-medium text-violet-300"
+                      >
+                        {{ session.event.eventCode }}
+                      </span>
+                    </div>
+
+                    <h4 class="font-display mt-3 text-base font-semibold text-white transition-colors group-hover:text-violet-200 sm:text-lg">
+                      {{ session.title }}
+                    </h4>
+
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/60 pt-3 text-xs">
+                      <div class="min-w-0 space-y-1 text-slate-300">
+                        <p class="flex items-center gap-1.5 truncate">
+                          <svg class="h-3.5 w-3.5 shrink-0 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10Z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
+                          </svg>
+                          <span class="truncate">{{ session.venue.name }}</span>
+                        </p>
+                        <p class="flex items-center gap-1.5 truncate text-slate-400">
+                          <svg class="h-3.5 w-3.5 shrink-0 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.118a7.5 7.5 0 0 1 15 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.5-1.632Z" />
+                          </svg>
+                          <span class="truncate">{{ session.speaker.fullName }}</span>
+                        </p>
+                      </div>
+
+                      <span
+                        class="shrink-0 rounded-full border border-indigo-400/35 bg-indigo-500/15 px-2.5 py-0.5 text-xs font-semibold text-indigo-200"
+                      >
+                        Cap {{ session.sessionCapacity | number }}
+                      </span>
+                    </div>
+                  </article>
+                }
+              </div>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  } @else {
+    <!-- Table View (Desktop) -->
+    <section class="glass hover-glow animate-slide-up hidden min-w-0 p-4 md:block" aria-label="Sessions table">
+      <div class="table-glass-wrapper w-full max-w-full overflow-x-auto">
+        <table class="table-glass">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Event</th>
+              <th>Venue</th>
+              <th>Speaker</th>
+              <th>Start</th>
+              <th>End</th>
+              <th>Capacity</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (session of sortedSessions(); track session.id) {
+              <tr class="group">
+                <td>
+                  <div class="font-medium text-white">{{ session.title }}</div>
+                </td>
+                <td>
+                  <div class="text-slate-200">{{ session.event.title }}</div>
+                  <div class="font-mono text-[11px] text-violet-300">{{ session.event.eventCode }}</div>
+                </td>
+                <td class="text-slate-300">{{ session.venue.name }}</td>
+                <td class="text-slate-300">{{ session.speaker.fullName }}</td>
+                <td class="whitespace-nowrap text-xs text-slate-300">
+                  {{ session.startTime | date: 'MMM d, y, h:mm a' }}
+                </td>
+                <td class="whitespace-nowrap text-xs text-slate-300">
+                  {{ session.endTime | date: 'MMM d, y, h:mm a' }}
+                </td>
+                <td class="font-medium text-slate-200">
+                  {{ session.sessionCapacity | number }}
+                </td>
+                <td>
+                  <div class="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      class="action-btn action-btn-view"
+                      (click)="openViewModal(session)"
+                    >
+                      View
+                    </button>
+                    <button
+                      type="button"
+                      class="action-btn action-btn-edit"
+                      (click)="openEditModal(session)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="action-btn action-btn-delete"
+                      [disabled]="deletingId() === session.id"
+                      (click)="deleteSession(session)"
+                    >
+                      {{ deletingId() === session.id ? 'Deleting...' : 'Delete' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Table View (Mobile Stacked Cards) -->
+    <section class="space-y-3 md:hidden" aria-label="Sessions list">
+      @for (session of sortedSessions(); track session.id; let idx = $index) {
+        <article
+          class="glass hover-glow animate-slide-up p-4 space-y-3"
+          [style.animation-delay.ms]="idx * 40"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <span
+              class="rounded-md border border-slate-700/70 bg-slate-900/80 px-2.5 py-0.5 font-mono text-xs font-medium text-violet-300"
+            >
+              {{ session.event.eventCode }}
+            </span>
+            <span
+              class="rounded-full border border-indigo-400/35 bg-indigo-500/15 px-2.5 py-0.5 text-xs font-semibold text-indigo-200"
+            >
+              Cap {{ session.sessionCapacity | number }}
+            </span>
+          </div>
+
+          <div>
+            <h3 class="font-display text-base font-semibold text-white">{{ session.title }}</h3>
+            <p class="mt-0.5 text-xs text-slate-400">{{ session.event.title }}</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 rounded-xl border border-slate-800/70 bg-slate-900/45 p-3 text-xs">
+            <div>
+              <span class="block text-slate-400">Venue</span>
+              <span class="mt-0.5 block font-medium text-slate-200 truncate">{{ session.venue.name }}</span>
+            </div>
+            <div>
+              <span class="block text-slate-400">Speaker</span>
+              <span class="mt-0.5 block font-medium text-slate-200 truncate">{{ session.speaker.fullName }}</span>
+            </div>
+            <div>
+              <span class="block text-slate-400">Start</span>
+              <span class="mt-0.5 block font-medium text-slate-200">
+                {{ session.startTime | date: 'MMM d, h:mm a' }}
+              </span>
+            </div>
+            <div>
+              <span class="block text-slate-400">End</span>
+              <span class="mt-0.5 block font-medium text-slate-200">
+                {{ session.endTime | date: 'MMM d, h:mm a' }}
+              </span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+            <button type="button" class="action-btn action-btn-view" (click)="openViewModal(session)">
+              View
+            </button>
+            <button type="button" class="action-btn action-btn-edit" (click)="openEditModal(session)">
+              Edit
+            </button>
+            <button
+              type="button"
+              class="action-btn action-btn-delete"
+              [disabled]="deletingId() === session.id"
+              (click)="deleteSession(session)"
+            >
+              {{ deletingId() === session.id ? 'Deleting...' : 'Delete' }}
+            </button>
+          </div>
+        </article>
+      }
+    </section>
+  }
+</div>
+
+<!-- Add / Edit Session Glass Modal -->
+@if (formModalOpen()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm animate-fade-in"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="session-form-modal-title"
+    (click)="closeFormModal()"
+  >
+    <div
+      class="glass animate-slide-up max-h-[90vh] w-full max-w-2xl overflow-y-auto border-slate-600/35 p-6 shadow-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-start justify-between gap-4 border-b border-slate-800/70 pb-4">
+        <div>
+          <h3 id="session-form-modal-title" class="font-display text-xl font-semibold text-white">
+            {{ editingSession() ? 'Edit Session' : 'Add Session' }}
+          </h3>
+          <p class="mt-0.5 text-xs text-slate-400">
+            {{
+              editingSession()
+                ? 'Update session schedule, venue, speaker, or capacity.'
+                : 'Schedule a new session within an event.'
+            }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-800/70 hover:text-white disabled:opacity-40"
+          [disabled]="saving()"
+          (click)="closeFormModal()"
+          aria-label="Close modal"
+        >
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Backend 409 / 400 Red Alert -->
+      @if (formError(); as err) {
+        <div
+          class="mt-4 rounded-xl border border-rose-500/50 bg-rose-500/15 p-4 text-sm text-rose-100 animate-fade-in"
+          role="alert"
+        >
+          <div class="flex items-start gap-2.5">
+            <svg
+              class="mt-0.5 h-4 w-4 shrink-0 text-rose-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
+              />
+            </svg>
+            <div class="min-w-0 flex-1">
+              <p class="font-semibold text-rose-100">{{ err.message }}</p>
+              @if (err.details.length > 0) {
+                <ul class="mt-2 list-inside list-disc space-y-1 text-xs text-rose-200/95">
+                  @for (detail of err.details; track detail) {
+                    <li>{{ detail }}</li>
+                  }
+                </ul>
+              }
+            </div>
+          </div>
+        </div>
+      }
+
+      <form class="mt-5 space-y-4" [formGroup]="sessionForm" (ngSubmit)="submitSessionForm()" novalidate>
+        <!-- Title -->
+        <div>
+          <label for="sessionTitle" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Title <span class="text-rose-400">*</span>
+          </label>
+          <input
+            id="sessionTitle"
+            type="text"
+            formControlName="title"
+            class="input-glass"
+            [class.input-invalid]="showFieldError('title')"
+            placeholder="e.g. Keynote: Resilient Microservices at Scale"
+            maxlength="150"
+          />
+          @if (getFieldError('title'); as msg) {
+            <p class="mt-1.5 text-xs text-rose-400">{{ msg }}</p>
+          }
+        </div>
+
+        <!-- Event Select -->
+        <div>
+          <label for="sessionEvent" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Event <span class="text-rose-400">*</span>
+          </label>
+          <select
+            id="sessionEvent"
+            formControlName="eventId"
+            class="select-glass"
+            [class.input-invalid]="showFieldError('eventId')"
+          >
+            <option [ngValue]="null" disabled>Select an event...</option>
+            @for (evt of events(); track evt.id) {
+              <option [ngValue]="evt.id">{{ evt.title }} ({{ evt.eventCode }})</option>
+            }
+          </select>
+          @if (selectedFormEvent(); as evt) {
+            <p class="mt-1.5 text-xs text-violet-300">
+              Event date range: {{ evt.startDate | date: 'mediumDate' }} – {{ evt.endDate | date: 'mediumDate' }}
+            </p>
+          }
+          @if (getFieldError('eventId'); as msg) {
+            <p class="mt-1.5 text-xs text-rose-400">{{ msg }}</p>
+          }
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <!-- Venue Select -->
+          <div>
+            <label for="sessionVenue" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+              Venue <span class="text-rose-400">*</span>
+            </label>
+            <select
+              id="sessionVenue"
+              formControlName="venueId"
+              class="select-glass"
+              [class.input-invalid]="showFieldError('venueId')"
+            >
+              <option [ngValue]="null" disabled>Select a venue...</option>
+              @for (venue of venues(); track venue.id) {
+                <option [ngValue]="venue.id">
+                  {{ venue.name }} (Cap: {{ venue.capacity | number }}){{
+                    venue.status === 'MAINTENANCE' ? ' [MAINTENANCE]' : ''
+                  }}
+                </option>
+              }
+            </select>
+            @if (selectedFormVenue(); as venue) {
+              <p
+                class="mt-1.5 text-xs"
+                [class.text-amber-300]="venue.status === 'MAINTENANCE'"
+                [class.text-slate-400]="venue.status !== 'MAINTENANCE'"
+              >
+                @if (venue.status === 'MAINTENANCE') {
+                  Warning: Selected venue is marked MAINTENANCE (max capacity {{ venue.capacity | number }}).
+                } @else {
+                  Venue max capacity: {{ venue.capacity | number }} seats.
+                }
+              </p>
+            }
+            @if (getFieldError('venueId'); as msg) {
+              <p class="mt-1.5 text-xs text-rose-400">{{ msg }}</p>
+            }
+          </div>
+
+          <!-- Speaker Select -->
+          <div>
+            <label for="sessionSpeaker" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+              Speaker <span class="text-rose-400">*</span>
+            </label>
+            <select
+              id="sessionSpeaker"
+              formControlName="speakerId"
+              class="select-glass"
+              [class.input-invalid]="showFieldError('speakerId')"
+            >
+              <option [ngValue]="null" disabled>Select a speaker...</option>
+              @for (speaker of speakers(); track speaker.id) {
+                <option [ngValue]="speaker.id">
+                  {{ speaker.fullName }}{{ speaker.organization ? ' — ' + speaker.organization : '' }}
+                </option>
+              }
+            </select>
+            @if (getFieldError('speakerId'); as msg) {
+              <p class="mt-1.5 text-xs text-rose-400">{{ msg }}</p>
+            }
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <!-- Start Time -->
+          <div>
+            <label for="sessionStartTime" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+              Start Time <span class="text-rose-400">*</span>
+            </label>
+            <input
+              id="sessionStartTime"
+              type="datetime-local"
+              formControlName="startTime"
+              class="input-glass"
+              [class.input-invalid]="showFieldError('startTime')"
+            />
+            @if (getFieldError('startTime'); as msg) {
+              <p class="mt-1.5 text-xs text-rose-400">{{ msg }}</p>
+            }
+          </div>
+
+          <!-- End Time -->
+          <div>
+            <label for="sessionEndTime" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+              End Time <span class="text-rose-400">*</span>
+            </label>
+            <input
+              id="sessionEndTime"
+              type="datetime-local"
+              formControlName="endTime"
+              class="input-glass"
+              [class.input-invalid]="showFieldError('endTime')"
+            />
+            @if (getFieldError('endTime'); as msg) {
+              <p class="mt-1.5 text-xs text-rose-400">{{ msg }}</p>
+            }
+          </div>
+
+          <!-- Session Capacity -->
+          <div>
+            <label for="sessionCapacity" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+              Capacity <span class="text-rose-400">*</span>
+            </label>
+            <input
+              id="sessionCapacity"
+              type="number"
+              min="1"
+              step="1"
+              formControlName="sessionCapacity"
+              class="input-glass"
+              [class.input-invalid]="showFieldError('sessionCapacity')"
+              placeholder="50"
+            />
+            @if (getFieldError('sessionCapacity'); as msg) {
+              <p class="mt-1.5 text-xs text-rose-400">{{ msg }}</p>
+            }
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div>
+          <label for="sessionDescription" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Description <span class="text-slate-500 font-normal normal-case">(optional)</span>
+          </label>
+          <textarea
+            id="sessionDescription"
+            rows="3"
+            formControlName="description"
+            class="textarea-glass"
+            placeholder="Session abstract, target audience, and takeaways..."
+          ></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-800/70 pt-4">
+          <button type="button" class="btn-secondary" [disabled]="saving()" (click)="closeFormModal()">
+            Cancel
+          </button>
+          <button type="submit" class="btn-gradient" [disabled]="saving()">
+            @if (saving()) {
+              <svg class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                <path
+                  class="opacity-80"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 0 1 8-8V1a11 11 0 0 0-11 11h3Z"
+                ></path>
+              </svg>
+              <span>Saving...</span>
+            } @else {
+              <span>{{ editingSession() ? 'Save changes' : 'Create session' }}</span>
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Session Details Glass Modal -->
+@if (viewingSession(); as session) {
+  @let ratioPct = getCapacityRatioPct(session);
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm animate-fade-in"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="session-view-modal-title"
+    (click)="closeViewModal()"
+  >
+    <div
+      class="glass animate-slide-up max-h-[90vh] w-full max-w-3xl overflow-y-auto border-slate-600/35 p-6 shadow-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800/70 pb-4">
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span
+              class="rounded-md border border-slate-700/70 bg-slate-900/80 px-2.5 py-0.5 font-mono text-xs font-medium text-violet-300"
+            >
+              #{{ session.id }}
+            </span>
+            <span
+              class="rounded-md border border-slate-700/70 bg-slate-900/80 px-2.5 py-0.5 font-mono text-xs font-medium text-cyan-300"
+            >
+              {{ session.event.eventCode }}
+            </span>
+            <app-status-badge [text]="session.event.status" />
+          </div>
+          <h3 id="session-view-modal-title" class="font-display mt-2 text-2xl font-bold text-white">
+            {{ session.title }}
+          </h3>
+        </div>
+
+        <button
+          type="button"
+          class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-800/70 hover:text-white"
+          (click)="closeViewModal()"
+          aria-label="Close session details"
+        >
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Details Grid -->
+      <dl class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div class="glass-subtle p-3.5">
+          <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Event</dt>
+          <dd class="mt-1 text-sm font-medium text-white">{{ session.event.title }}</dd>
+          <dd class="mt-0.5 text-xs text-slate-400">
+            {{ session.event.startDate | date: 'mediumDate' }} – {{ session.event.endDate | date: 'mediumDate' }}
+          </dd>
+        </div>
+
+        <div class="glass-subtle p-3.5">
+          <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Venue</dt>
+          <dd class="mt-1 flex items-center gap-2 text-sm font-medium text-white">
+            <span>{{ session.venue.name }}</span>
+            <app-status-badge [text]="session.venue.status" />
+          </dd>
+          <dd class="mt-0.5 text-xs text-slate-400">
+            {{ session.venue.location }} · {{ session.venue.city }}
+          </dd>
+        </div>
+
+        <div class="glass-subtle p-3.5">
+          <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Speaker</dt>
+          <dd class="mt-1 text-sm font-medium text-white">{{ session.speaker.fullName }}</dd>
+          <dd class="mt-0.5 text-xs text-sky-300 break-all">{{ session.speaker.email }}</dd>
+        </div>
+
+        <div class="glass-subtle p-3.5">
+          <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Schedule</dt>
+          <dd class="mt-1 text-sm text-white">
+            {{ session.startTime | date: 'MMM d, y, h:mm a' }}
+          </dd>
+          <dd class="mt-0.5 text-xs text-slate-400">
+            to {{ session.endTime | date: 'MMM d, y, h:mm a' }}
+          </dd>
+        </div>
+
+        <!-- Venue Capacity vs Session Capacity -->
+        <div class="glass-subtle p-4 sm:col-span-2">
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Session Capacity vs Venue Capacity
+            </dt>
+            <dd class="text-sm font-semibold text-white">
+              {{ session.sessionCapacity | number }} / {{ session.venue.capacity | number }}
+              <span class="ml-1 text-violet-300">({{ ratioPct }}%)</span>
+            </dd>
+          </div>
+          <div
+            class="h-2 w-full overflow-hidden rounded-full bg-slate-800/90 ring-1 ring-slate-700/50"
+            role="progressbar"
+            [attr.aria-valuenow]="ratioPct"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <div
+              class="h-full rounded-full bg-gradient-to-r from-violet-500 via-indigo-500 to-cyan-400 transition-all duration-500"
+              [style.width.%]="ratioPct"
+            ></div>
+          </div>
+        </div>
+
+        <div class="glass-subtle p-3.5 sm:col-span-2">
+          <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Description</dt>
+          <dd class="mt-1 text-sm whitespace-pre-line text-slate-200">
+            {{ session.description || 'No description provided.' }}
+          </dd>
+        </div>
+      </dl>
+
+      <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/70 pt-4">
+        <button
+          type="button"
+          class="action-btn action-btn-delete py-2 px-4 text-sm"
+          [disabled]="deletingId() === session.id"
+          (click)="deleteSession(session)"
+        >
+          {{ deletingId() === session.id ? 'Deleting...' : 'Delete' }}
+        </button>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="button" class="btn-secondary" (click)="closeViewModal()">Close</button>
+          <button type="button" class="btn-gradient" (click)="editFromViewModal(session)">
+            Edit
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

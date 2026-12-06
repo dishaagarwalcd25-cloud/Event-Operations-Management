@@ -1,0 +1,544 @@
+<div class="space-y-6 animate-fade-in">
+  <!-- Header -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h2 class="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+        <span class="text-gradient">Operations Dashboard</span>
+      </h2>
+      <p class="mt-1 text-sm text-slate-400">
+        Live overview of venues, events, speakers, sessions, and attendee registrations.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="btn-gradient self-start sm:self-auto"
+      [disabled]="loading()"
+      (click)="loadDashboard()"
+    >
+      <svg
+        class="h-4 w-4"
+        [class.animate-spin]="loading()"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 0 1-15.357-2m15.357 2H15"
+        />
+      </svg>
+      <span>{{ loading() ? 'Refreshing...' : 'Refresh' }}</span>
+    </button>
+  </div>
+
+  <!-- Loading Skeleton State -->
+  @if (loading()) {
+    <div class="space-y-6" aria-busy="true" aria-label="Loading dashboard metrics">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        @for (item of statCards; track item.key) {
+          <div class="glass p-5">
+            <div class="flex items-start justify-between">
+              <div class="space-y-2.5">
+                <div class="skeleton-shimmer h-3.5 w-20 rounded-md"></div>
+                <div class="skeleton-shimmer h-8 w-16 rounded-lg"></div>
+                <div class="skeleton-shimmer h-3 w-24 rounded-md"></div>
+              </div>
+              <div class="skeleton-shimmer h-11 w-11 rounded-xl"></div>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div class="glass p-6 lg:col-span-5">
+          <div class="skeleton-shimmer h-5 w-44 rounded-md"></div>
+          <div class="skeleton-shimmer mt-2 h-3.5 w-56 rounded-md"></div>
+          <div class="my-8 flex justify-center">
+            <div class="skeleton-shimmer h-44 w-44 rounded-full"></div>
+          </div>
+          <div class="space-y-2.5">
+            <div class="skeleton-shimmer h-9 w-full rounded-xl"></div>
+            <div class="skeleton-shimmer h-9 w-full rounded-xl"></div>
+          </div>
+        </div>
+
+        <div class="glass p-6 lg:col-span-7">
+          <div class="skeleton-shimmer h-5 w-52 rounded-md"></div>
+          <div class="skeleton-shimmer mt-2 h-3.5 w-64 rounded-md"></div>
+          <div class="mt-8 flex h-56 items-end justify-around gap-4 px-4">
+            <div class="skeleton-shimmer h-32 w-12 rounded-t-xl"></div>
+            <div class="skeleton-shimmer h-44 w-12 rounded-t-xl"></div>
+            <div class="skeleton-shimmer h-28 w-12 rounded-t-xl"></div>
+            <div class="skeleton-shimmer h-40 w-12 rounded-t-xl"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass p-6">
+        <div class="skeleton-shimmer h-5 w-40 rounded-md"></div>
+        <div class="mt-5 space-y-3">
+          <div class="skeleton-shimmer h-16 w-full rounded-xl"></div>
+          <div class="skeleton-shimmer h-16 w-full rounded-xl"></div>
+          <div class="skeleton-shimmer h-16 w-full rounded-xl"></div>
+        </div>
+      </div>
+    </div>
+  } @else if (error(); as err) {
+    <!-- Error State -->
+    <section class="glass animate-slide-up border-rose-500/30 p-6 sm:p-8" role="alert">
+      <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+        <div class="flex items-start gap-4">
+          <div
+            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-rose-400/30 bg-rose-500/15 text-rose-300"
+          >
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
+              />
+            </svg>
+          </div>
+          <div>
+            <h3 class="font-display text-lg font-semibold text-white">
+              Unable to load dashboard data
+            </h3>
+            <p class="mt-1 text-sm text-rose-200/90">{{ err.message }}</p>
+            @if (err.details.length > 0) {
+              <ul class="mt-3 list-inside list-disc space-y-1 text-xs text-slate-300">
+                @for (detail of err.details; track detail) {
+                  <li>{{ detail }}</li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+
+        <button type="button" class="btn-secondary shrink-0" (click)="loadDashboard()">
+          Retry
+        </button>
+      </div>
+    </section>
+  } @else if (summary(); as data) {
+    <!-- Five Stat Cards -->
+    <section
+      class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+      aria-label="Key totals"
+    >
+      @for (card of statCards; track card.key; let idx = $index) {
+        <article
+          class="glass hover-glow animate-slide-up p-5"
+          [style.animation-delay.ms]="idx * 55"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                {{ card.label }}
+              </p>
+              <p class="font-display mt-2 text-3xl font-bold tracking-tight text-white">
+                {{ animatedTotals()[card.key] | number }}
+              </p>
+              <p class="mt-1 text-xs text-slate-400">{{ card.caption }}</p>
+            </div>
+
+            <div
+              class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg {{ card.gradientClass }}"
+              aria-hidden="true"
+            >
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                @for (d of card.iconPaths; track d) {
+                  <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="d" />
+                }
+              </svg>
+            </div>
+          </div>
+        </article>
+      }
+    </section>
+
+    <!-- Charts Row -->
+    <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Registration Status Donut Chart -->
+      <article class="glass hover-glow animate-slide-up flex flex-col justify-between p-6 lg:col-span-5">
+        <div>
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="font-display text-lg font-semibold text-white">
+                Registration Health
+              </h3>
+              <p class="mt-0.5 text-xs text-slate-400">
+                Active vs cancelled attendee registrations
+              </p>
+            </div>
+            <span class="badge badge-confirmed">
+              {{ registrationStats().total | number }} total
+            </span>
+          </div>
+
+          <div class="relative my-6 flex items-center justify-center">
+            <svg
+              class="h-52 w-52 overflow-visible"
+              viewBox="0 0 200 200"
+              role="img"
+              aria-label="Donut chart showing active versus cancelled registrations"
+            >
+              <defs>
+                <linearGradient id="donutActiveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#a855f7" />
+                  <stop offset="55%" stop-color="#6366f1" />
+                  <stop offset="100%" stop-color="#38bdf8" />
+                </linearGradient>
+                <linearGradient id="donutCancelledGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fb7185" />
+                  <stop offset="100%" stop-color="#f43f5e" />
+                </linearGradient>
+              </defs>
+
+              <!-- Background track -->
+              <circle
+                cx="100"
+                cy="100"
+                [attr.r]="donutRadius"
+                fill="none"
+                stroke="rgba(148, 163, 184, 0.12)"
+                stroke-width="20"
+              />
+
+              @if (registrationStats().total > 0) {
+                <!-- Active Registrations Arc -->
+                @if (registrationStats().active > 0) {
+                  <circle
+                    class="donut-arc cursor-pointer"
+                    cx="100"
+                    cy="100"
+                    [attr.r]="donutRadius"
+                    fill="none"
+                    stroke="url(#donutActiveGrad)"
+                    [attr.stroke-width]="hoveredSegment() === 'active' ? 24 : 20"
+                    stroke-linecap="butt"
+                    transform="rotate(-90 100 100)"
+                    [attr.stroke-dasharray]="
+                      (chartsAnimated() ? registrationStats().activeArc : 0) + ' ' + donutCircumference
+                    "
+                    stroke-dashoffset="0"
+                    tabindex="0"
+                    role="button"
+                    [attr.aria-label]="'Active registrations: ' + registrationStats().active"
+                    (mouseenter)="hoveredSegment.set('active')"
+                    (mouseleave)="hoveredSegment.set(null)"
+                    (focus)="hoveredSegment.set('active')"
+                    (blur)="hoveredSegment.set(null)"
+                  />
+                }
+
+                <!-- Cancelled Registrations Arc -->
+                @if (registrationStats().cancelled > 0) {
+                  <circle
+                    class="donut-arc cursor-pointer"
+                    cx="100"
+                    cy="100"
+                    [attr.r]="donutRadius"
+                    fill="none"
+                    stroke="url(#donutCancelledGrad)"
+                    [attr.stroke-width]="hoveredSegment() === 'cancelled' ? 24 : 20"
+                    stroke-linecap="butt"
+                    transform="rotate(-90 100 100)"
+                    [attr.stroke-dasharray]="
+                      (chartsAnimated() ? registrationStats().cancelledArc : 0) + ' ' + donutCircumference
+                    "
+                    [attr.stroke-dashoffset]="chartsAnimated() ? registrationStats().cancelledOffset : 0"
+                    tabindex="0"
+                    role="button"
+                    [attr.aria-label]="'Cancelled registrations: ' + registrationStats().cancelled"
+                    (mouseenter)="hoveredSegment.set('cancelled')"
+                    (mouseleave)="hoveredSegment.set(null)"
+                    (focus)="hoveredSegment.set('cancelled')"
+                    (blur)="hoveredSegment.set(null)"
+                  />
+                }
+              }
+            </svg>
+
+            <!-- Center active count -->
+            <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span class="font-display text-3xl font-bold text-white">
+                {{ animatedActiveCount() | number }}
+              </span>
+              <span class="text-xs font-medium uppercase tracking-wider text-slate-400">
+                Active
+              </span>
+            </div>
+
+            <!-- Hover Tooltip -->
+            @if (tooltipInfo(); as tip) {
+              <div
+                class="glass-subtle pointer-events-none absolute -top-2 z-20 flex items-center gap-2 border-violet-400/40 bg-slate-950/90 px-3 py-1.5 text-xs shadow-xl animate-fade-in"
+                role="status"
+              >
+                <span class="h-2.5 w-2.5 rounded-full {{ tip.dotClass }}"></span>
+                <span class="font-medium text-white">{{ tip.label }}:</span>
+                <span class="font-semibold text-violet-200">
+                  {{ tip.count | number }} ({{ tip.percentage.toFixed(1) }}%)
+                </span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <button
+            type="button"
+            class="glass-subtle flex items-center justify-between px-3.5 py-2.5 text-left transition-colors hover:border-violet-400/45"
+            (mouseenter)="hoveredSegment.set('active')"
+            (mouseleave)="hoveredSegment.set(null)"
+            (focus)="hoveredSegment.set('active')"
+            (blur)="hoveredSegment.set(null)"
+          >
+            <span class="flex items-center gap-2.5 text-xs font-medium text-slate-200">
+              <span class="h-2.5 w-2.5 rounded-full bg-gradient-to-r from-purple-400 to-sky-400"></span>
+              Active
+            </span>
+            <span class="text-xs font-semibold text-white">
+              {{ registrationStats().active | number }}
+              <span class="text-slate-400">({{ registrationStats().activePct.toFixed(0) }}%)</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            class="glass-subtle flex items-center justify-between px-3.5 py-2.5 text-left transition-colors hover:border-rose-400/45"
+            (mouseenter)="hoveredSegment.set('cancelled')"
+            (mouseleave)="hoveredSegment.set(null)"
+            (focus)="hoveredSegment.set('cancelled')"
+            (blur)="hoveredSegment.set(null)"
+          >
+            <span class="flex items-center gap-2.5 text-xs font-medium text-slate-200">
+              <span class="h-2.5 w-2.5 rounded-full bg-rose-400"></span>
+              Cancelled
+            </span>
+            <span class="text-xs font-semibold text-white">
+              {{ registrationStats().cancelled | number }}
+              <span class="text-slate-400">({{ registrationStats().cancelledPct.toFixed(0) }}%)</span>
+            </span>
+          </button>
+        </div>
+      </article>
+
+      <!-- Upcoming Events Capacity Bar Chart -->
+      <article class="glass hover-glow animate-slide-up flex flex-col justify-between p-6 lg:col-span-7">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 class="font-display text-lg font-semibold text-white">
+              Upcoming Event Fill Rate
+            </h3>
+            <p class="mt-0.5 text-xs text-slate-400">
+              Active registrations compared against maximum capacity
+            </p>
+          </div>
+
+          <div class="flex items-center gap-4 text-xs text-slate-300">
+            <span class="flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-sm bg-gradient-to-t from-indigo-500 to-cyan-400"></span>
+              Active
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-sm border border-slate-500/40 bg-slate-700/40"></span>
+              Max Capacity
+            </span>
+          </div>
+        </div>
+
+        @if (upcomingEventBars().length === 0) {
+          <div class="my-auto flex flex-col items-center justify-center py-12 text-center">
+            <div class="glass-subtle mb-3 flex h-12 w-12 items-center justify-center text-slate-400">
+              <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M3 3v18h18M9 17V9m4 8V5m4 12v-4"
+                />
+              </svg>
+            </div>
+            <p class="text-sm font-medium text-slate-300">No upcoming events to chart</p>
+            <p class="mt-1 text-xs text-slate-500">
+              Create or schedule an upcoming event to compare capacity fill rates.
+            </p>
+          </div>
+        } @else {
+          <div class="relative mt-6">
+            @if (hoveredBar(); as bar) {
+              <div
+                class="glass-subtle pointer-events-none absolute -top-3 right-0 z-20 border-violet-400/40 bg-slate-950/90 px-3 py-1.5 text-xs shadow-xl animate-fade-in"
+              >
+                <span class="font-semibold text-white">{{ bar.title }}:</span>
+                <span class="ml-1.5 text-cyan-300">
+                  {{ bar.activeRegistrations }} / {{ bar.maxCapacity }} ({{ bar.utilizationPct }}%)
+                </span>
+              </div>
+            }
+
+            <!-- Chart Canvas -->
+            <div class="relative flex h-60 items-end justify-around gap-3 border-b border-slate-700/50 px-2 pt-8 pb-1 sm:gap-5 sm:px-4">
+              <!-- Subtle grid lines -->
+              <div class="pointer-events-none absolute inset-x-0 top-8 bottom-1 flex flex-col justify-between">
+                <div class="border-t border-dashed border-slate-700/40"></div>
+                <div class="border-t border-dashed border-slate-700/30"></div>
+                <div class="border-t border-dashed border-slate-700/30"></div>
+              </div>
+
+              @for (bar of upcomingEventBars(); track bar.id; let idx = $index) {
+                <div
+                  class="relative z-10 flex h-full flex-1 max-w-20 flex-col items-center justify-end"
+                  (mouseenter)="hoveredBarId.set(bar.id)"
+                  (mouseleave)="hoveredBarId.set(null)"
+                >
+                  <!-- Percentage label above bar -->
+                  <span class="mb-2 text-xs font-semibold text-violet-200">
+                    {{ bar.utilizationPct }}%
+                  </span>
+
+                  <!-- Capacity outer container + active inner fill -->
+                  <div
+                    class="bar-column relative flex w-9 items-end overflow-hidden rounded-t-lg border border-slate-500/30 bg-slate-800/45 sm:w-12"
+                    [style.height.%]="chartsAnimated() ? bar.capacityBarHeightPct : 0"
+                    [style.transition-delay.ms]="idx * 70"
+                  >
+                    <div
+                      class="bar-fill w-full rounded-t-md bg-gradient-to-t from-violet-600 via-indigo-500 to-cyan-400 shadow-[0_0_16px_rgba(99,102,241,0.45)]"
+                      [style.height.%]="
+                        chartsAnimated()
+                          ? bar.maxCapacity > 0
+                            ? (bar.activeRegistrations / bar.maxCapacity) * 100
+                            : 0
+                          : 0
+                      "
+                      [style.transition-delay.ms]="idx * 70 + 110"
+                    ></div>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <!-- X-Axis labels -->
+            <div class="mt-2.5 flex justify-around gap-3 px-2 sm:gap-5 sm:px-4">
+              @for (bar of upcomingEventBars(); track bar.id) {
+                <div class="flex-1 max-w-20 text-center">
+                  <p class="truncate font-mono text-[11px] font-semibold text-slate-300" [title]="bar.title">
+                    {{ bar.eventCode }}
+                  </p>
+                  <p class="truncate text-[11px] text-slate-400" [title]="bar.title">
+                    {{ bar.activeRegistrations }}/{{ bar.maxCapacity }}
+                  </p>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </article>
+    </section>
+
+    <!-- Upcoming Events List -->
+    <section class="glass animate-slide-up p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/70 pb-4">
+        <div>
+          <h3 class="font-display text-lg font-semibold text-white">Upcoming Events</h3>
+          <p class="mt-0.5 text-xs text-slate-400">
+            Next scheduled operations ordered by start date
+          </p>
+        </div>
+        <span class="text-xs font-medium text-slate-400">
+          Showing {{ data.upcomingEvents.length }}
+          {{ data.upcomingEvents.length === 1 ? 'event' : 'events' }}
+        </span>
+      </div>
+
+      @if (data.upcomingEvents.length === 0) {
+        <div class="flex flex-col items-center justify-center py-12 text-center">
+          <div class="glass-subtle mb-3 flex h-12 w-12 items-center justify-center text-slate-400">
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M8 2v3m8-3v3M3 9h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"
+              />
+            </svg>
+          </div>
+          <p class="text-sm font-medium text-slate-200">No upcoming events found</p>
+          <p class="mt-1 text-xs text-slate-400">
+            Upcoming events from today onward will appear here automatically.
+          </p>
+        </div>
+      } @else {
+        <div class="mt-4 divide-y divide-slate-800/60">
+          @for (event of data.upcomingEvents; track event.id) {
+            @let pct = getUtilizationPct(event);
+            <div
+              class="flex flex-col gap-4 py-4 transition-colors first:pt-1 last:pb-1 md:flex-row md:items-center md:justify-between"
+            >
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <span
+                    class="rounded-md border border-slate-700/70 bg-slate-900/80 px-2 py-0.5 font-mono text-xs font-medium text-violet-300"
+                  >
+                    {{ event.eventCode }}
+                  </span>
+                  <h4 class="truncate font-display text-base font-semibold text-white">
+                    {{ event.title }}
+                  </h4>
+                  <span class="badge {{ getStatusBadgeClass(event.status) }}">
+                    {{ event.status }}
+                  </span>
+                </div>
+
+                <p class="mt-1.5 flex items-center gap-1.5 text-xs text-slate-400">
+                  <svg class="h-3.5 w-3.5 shrink-0 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M8 2v3m8-3v3M3 9h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"
+                    />
+                  </svg>
+                  <span>
+                    {{ event.startDate | date: 'mediumDate' }}
+                    @if (event.endDate !== event.startDate) {
+                      – {{ event.endDate | date: 'mediumDate' }}
+                    }
+                  </span>
+                </p>
+              </div>
+
+              <!-- Capacity progress bar -->
+              <div class="w-full shrink-0 md:w-64">
+                <div class="mb-1.5 flex items-center justify-between text-xs">
+                  <span class="text-slate-400">Capacity</span>
+                  <span class="font-medium text-slate-200">
+                    {{ event.activeRegistrations | number }} / {{ event.maxCapacity | number }}
+                    <span class="ml-1 text-violet-300">({{ pct }}%)</span>
+                  </span>
+                </div>
+                <div
+                  class="h-2 w-full overflow-hidden rounded-full bg-slate-800/90 ring-1 ring-slate-700/50"
+                  role="progressbar"
+                  [attr.aria-valuenow]="pct"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  [attr.aria-label]="event.title + ' capacity ' + pct + '%'"
+                >
+                  <div
+                    class="progress-fill h-full rounded-full bg-gradient-to-r {{ getCapacityBarClass(pct) }}"
+                    [style.width.%]="chartsAnimated() ? pct : 0"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+</div>

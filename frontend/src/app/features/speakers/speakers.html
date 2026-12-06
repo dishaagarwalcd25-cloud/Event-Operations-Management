@@ -1,0 +1,614 @@
+<div class="space-y-6 animate-fade-in">
+  <!-- Header -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h2 class="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+        <span class="text-gradient">Speakers</span>
+      </h2>
+      <p class="mt-1 text-sm text-slate-400">
+        Manage keynote presenters, panelists, domain expertise, and contact profiles.
+      </p>
+    </div>
+
+    <button type="button" class="btn-gradient self-start sm:self-auto" (click)="openCreateModal()">
+      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+      </svg>
+      <span>Add speaker</span>
+    </button>
+  </div>
+
+  <!-- Search Bar -->
+  <section class="glass p-4 sm:p-5" aria-label="Search speakers">
+    <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div class="relative flex-1">
+        <svg
+          class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="m21 21-4.35-4.35M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z"
+          />
+        </svg>
+        <input
+          type="search"
+          class="input-glass"
+          placeholder="Search by full name, email, organization, or expertise..."
+          [value]="searchQuery()"
+          (input)="onSearchInput($event)"
+          aria-label="Search speakers by full name, email, organization, or expertise"
+        />
+        @if (searchQuery().length > 0) {
+          <button
+            type="button"
+            class="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-800/80 hover:text-white"
+            (click)="clearSearch()"
+            aria-label="Clear search"
+          >
+            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        }
+      </div>
+
+      <div class="flex items-center justify-between gap-3 md:justify-end">
+        @if (!loading() && !error()) {
+          <span class="text-xs font-medium text-slate-400">
+            Showing {{ filteredSpeakers().length }} of {{ speakers().length }}
+            {{ speakers().length === 1 ? 'speaker' : 'speakers' }}
+          </span>
+        }
+        @if (hasActiveFilters()) {
+          <button type="button" class="btn-secondary py-1.5 px-3 text-xs" (click)="clearSearch()">
+            Clear
+          </button>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content States -->
+  @if (loading()) {
+    <app-loading-skeleton variant="table" [rows]="5" [columns]="5" />
+  } @else if (error(); as err) {
+    <section class="glass animate-slide-up border-rose-500/35 p-6 sm:p-8" role="alert">
+      <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+        <div class="flex items-start gap-4">
+          <div
+            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-rose-400/30 bg-rose-500/15 text-rose-300"
+          >
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
+              />
+            </svg>
+          </div>
+          <div>
+            <h3 class="font-display text-lg font-semibold text-white">Unable to load speakers</h3>
+            <p class="mt-1 text-sm text-rose-200/90">{{ err.message }}</p>
+            @if (err.details.length > 0) {
+              <ul class="mt-3 list-inside list-disc space-y-1 text-xs text-slate-300">
+                @for (detail of err.details; track detail) {
+                  <li>{{ detail }}</li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+
+        <button type="button" class="btn-secondary shrink-0" (click)="loadSpeakers()">
+          Retry
+        </button>
+      </div>
+    </section>
+  } @else if (speakers().length === 0) {
+    <app-empty-state
+      icon="inbox"
+      title="No speakers registered yet"
+      description="Add your first speaker to build your event lineup and assign sessions."
+      actionLabel="Add speaker"
+      (action)="openCreateModal()"
+    />
+  } @else if (filteredSpeakers().length === 0) {
+    <app-empty-state
+      icon="search"
+      title="No matching speakers"
+      description="No speakers match your current search query."
+      actionLabel="Clear search"
+      (action)="clearSearch()"
+    />
+  } @else {
+    <!-- Desktop Glass Table -->
+    <section class="glass hover-glow animate-slide-up hidden p-4 md:block" aria-label="Speakers table">
+      <div class="table-glass-wrapper">
+        <table class="table-glass">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Organization</th>
+              <th>Expertise</th>
+              <th>Email</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (speaker of filteredSpeakers(); track speaker.id) {
+              <tr class="group">
+                <td>
+                  <div class="font-medium text-white">{{ speaker.fullName }}</div>
+                  @if (speaker.phone) {
+                    <div class="text-xs text-slate-400">{{ speaker.phone }}</div>
+                  }
+                </td>
+                <td class="text-slate-300">
+                  {{ speaker.organization || '—' }}
+                </td>
+                <td>
+                  @if (speaker.expertise) {
+                    <span
+                      class="inline-flex items-center rounded-full border border-violet-400/30 bg-violet-500/12 px-2.5 py-0.5 text-xs font-medium text-violet-200"
+                    >
+                      {{ speaker.expertise }}
+                    </span>
+                  } @else {
+                    <span class="text-slate-500">—</span>
+                  }
+                </td>
+                <td class="text-slate-300">{{ speaker.email }}</td>
+                <td>
+                  <div class="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      class="action-btn action-btn-view"
+                      (click)="openViewModal(speaker)"
+                    >
+                      View
+                    </button>
+                    <button
+                      type="button"
+                      class="action-btn action-btn-edit"
+                      (click)="openEditModal(speaker)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="action-btn action-btn-delete"
+                      [disabled]="deletingId() === speaker.id"
+                      (click)="deleteSpeaker(speaker)"
+                    >
+                      {{ deletingId() === speaker.id ? 'Deleting...' : 'Delete' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Mobile Stacked Cards -->
+    <section class="space-y-3 md:hidden" aria-label="Speakers list">
+      @for (speaker of filteredSpeakers(); track speaker.id; let idx = $index) {
+        <article
+          class="glass hover-glow animate-slide-up p-4 space-y-3"
+          [style.animation-delay.ms]="idx * 40"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h3 class="font-display text-base font-semibold text-white truncate">
+                {{ speaker.fullName }}
+              </h3>
+              <p class="mt-0.5 text-xs text-slate-400 truncate">{{ speaker.email }}</p>
+            </div>
+            @if (speaker.expertise) {
+              <span
+                class="shrink-0 rounded-full border border-violet-400/30 bg-violet-500/12 px-2.5 py-0.5 text-[11px] font-medium text-violet-200"
+              >
+                {{ speaker.expertise }}
+              </span>
+            }
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 rounded-xl border border-slate-800/70 bg-slate-900/45 p-3 text-xs">
+            <div>
+              <span class="block text-slate-400">Organization</span>
+              <span class="mt-0.5 block font-medium text-slate-200 truncate">
+                {{ speaker.organization || '—' }}
+              </span>
+            </div>
+            <div>
+              <span class="block text-slate-400">Phone</span>
+              <span class="mt-0.5 block font-medium text-slate-200 truncate">
+                {{ speaker.phone || '—' }}
+              </span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+            <button type="button" class="action-btn action-btn-view" (click)="openViewModal(speaker)">
+              View
+            </button>
+            <button type="button" class="action-btn action-btn-edit" (click)="openEditModal(speaker)">
+              Edit
+            </button>
+            <button
+              type="button"
+              class="action-btn action-btn-delete"
+              [disabled]="deletingId() === speaker.id"
+              (click)="deleteSpeaker(speaker)"
+            >
+              {{ deletingId() === speaker.id ? 'Deleting...' : 'Delete' }}
+            </button>
+          </div>
+        </article>
+      }
+    </section>
+  }
+</div>
+
+<!-- Add / Edit Speaker Glass Modal -->
+@if (formModalOpen()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm animate-fade-in"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="speaker-form-modal-title"
+    (click)="closeFormModal()"
+  >
+    <div
+      class="glass animate-slide-up max-h-[90vh] w-full max-w-2xl overflow-y-auto border-slate-600/35 p-6 shadow-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-start justify-between gap-4 border-b border-slate-800/70 pb-4">
+        <div>
+          <h3 id="speaker-form-modal-title" class="font-display text-xl font-semibold text-white">
+            {{ editingSpeaker() ? 'Edit Speaker' : 'Add Speaker' }}
+          </h3>
+          <p class="mt-0.5 text-xs text-slate-400">
+            {{
+              editingSpeaker()
+                ? 'Update speaker profile, contact information, and bio.'
+                : 'Register a new speaker profile for event sessions.'
+            }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-800/70 hover:text-white disabled:opacity-40"
+          [disabled]="saving()"
+          (click)="closeFormModal()"
+          aria-label="Close modal"
+        >
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Backend validation / conflict error banner -->
+      @if (formError(); as err) {
+        <div
+          class="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/12 p-4 text-sm text-rose-200 animate-fade-in"
+          role="alert"
+        >
+          <div class="flex items-start gap-2.5">
+            <svg
+              class="mt-0.5 h-4 w-4 shrink-0 text-rose-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
+              />
+            </svg>
+            <div class="min-w-0 flex-1">
+              <p class="font-medium text-rose-100">{{ err.message }}</p>
+              @if (err.details.length > 0) {
+                <ul class="mt-2 list-inside list-disc space-y-1 text-xs text-rose-200/90">
+                  @for (detail of err.details; track detail) {
+                    <li>{{ detail }}</li>
+                  }
+                </ul>
+              }
+            </div>
+          </div>
+        </div>
+      }
+
+      <form class="mt-5 space-y-4" [formGroup]="speakerForm" (ngSubmit)="submitSpeakerForm()" novalidate>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <!-- Full Name -->
+          <div>
+            <label for="speakerFullName" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+              Full Name <span class="text-rose-400">*</span>
+            </label>
+            <input
+              id="speakerFullName"
+              type="text"
+              formControlName="fullName"
+              class="input-glass"
+              [class.input-invalid]="showFieldError('fullName')"
+              placeholder="e.g. Dr. Elena Vance"
+              maxlength="120"
+            />
+            @if (getFieldError('fullName'); as msg) {
+              <p class="mt-1.5 text-xs text-rose-400">{{ msg }}</p>
+            }
+          </div>
+
+          <!-- Email -->
+          <div>
+            <label for="speakerEmail" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+              Email <span class="text-rose-400">*</span>
+            </label>
+            <input
+              id="speakerEmail"
+              type="email"
+              formControlName="email"
+              class="input-glass"
+              [class.input-invalid]="showFieldError('email')"
+              placeholder="e.g. elena.vance@example.com"
+              maxlength="150"
+            />
+            @if (getFieldError('email'); as msg) {
+              <p class="mt-1.5 text-xs text-rose-400">{{ msg }}</p>
+            }
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <!-- Phone -->
+          <div>
+            <label for="speakerPhone" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+              Phone <span class="text-slate-500 font-normal normal-case">(optional)</span>
+            </label>
+            <input
+              id="speakerPhone"
+              type="tel"
+              formControlName="phone"
+              class="input-glass"
+              [class.input-invalid]="showFieldError('phone')"
+              placeholder="e.g. +1 (555) 234-5678"
+              maxlength="25"
+            />
+            @if (getFieldError('phone'); as msg) {
+              <p class="mt-1.5 text-xs text-rose-400">{{ msg }}</p>
+            }
+          </div>
+
+          <!-- Organization -->
+          <div>
+            <label for="speakerOrganization" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+              Organization <span class="text-slate-500 font-normal normal-case">(optional)</span>
+            </label>
+            <input
+              id="speakerOrganization"
+              type="text"
+              formControlName="organization"
+              class="input-glass"
+              [class.input-invalid]="showFieldError('organization')"
+              placeholder="e.g. CloudScale Labs"
+              maxlength="150"
+            />
+            @if (getFieldError('organization'); as msg) {
+              <p class="mt-1.5 text-xs text-rose-400">{{ msg }}</p>
+            }
+          </div>
+        </div>
+
+        <!-- Expertise -->
+        <div>
+          <label for="speakerExpertise" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Expertise <span class="text-slate-500 font-normal normal-case">(optional)</span>
+          </label>
+          <input
+            id="speakerExpertise"
+            type="text"
+            formControlName="expertise"
+            class="input-glass"
+            [class.input-invalid]="showFieldError('expertise')"
+            placeholder="e.g. Distributed Systems & Event Architecture"
+            maxlength="150"
+          />
+          @if (getFieldError('expertise'); as msg) {
+            <p class="mt-1.5 text-xs text-rose-400">{{ msg }}</p>
+          }
+        </div>
+
+        <!-- Bio -->
+        <div>
+          <label for="speakerBio" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Bio <span class="text-slate-500 font-normal normal-case">(optional)</span>
+          </label>
+          <textarea
+            id="speakerBio"
+            rows="4"
+            formControlName="bio"
+            class="textarea-glass"
+            placeholder="Brief speaker biography, notable talks, and background..."
+          ></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-800/70 pt-4">
+          <button type="button" class="btn-secondary" [disabled]="saving()" (click)="closeFormModal()">
+            Cancel
+          </button>
+          <button type="submit" class="btn-gradient" [disabled]="saving()">
+            @if (saving()) {
+              <svg class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                <path
+                  class="opacity-80"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 0 1 8-8V1a11 11 0 0 0-11 11h3Z"
+                ></path>
+              </svg>
+              <span>Saving...</span>
+            } @else {
+              <span>{{ editingSpeaker() ? 'Save changes' : 'Create speaker' }}</span>
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- View Speaker Details Glass Modal -->
+@if (viewingSpeaker(); as speaker) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm animate-fade-in"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="speaker-view-modal-title"
+    (click)="closeViewModal()"
+  >
+    <div
+      class="glass animate-slide-up max-h-[90vh] w-full max-w-3xl overflow-y-auto border-slate-600/35 p-6 shadow-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800/70 pb-4">
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span
+              class="rounded-md border border-slate-700/70 bg-slate-900/80 px-2.5 py-0.5 font-mono text-xs font-medium text-violet-300"
+            >
+              #{{ speaker.id }}
+            </span>
+            @if (speaker.expertise) {
+              <span
+                class="inline-flex items-center rounded-full border border-violet-400/30 bg-violet-500/12 px-2.5 py-0.5 text-xs font-medium text-violet-200"
+              >
+                {{ speaker.expertise }}
+              </span>
+            }
+          </div>
+          <h3 id="speaker-view-modal-title" class="font-display mt-2 text-2xl font-bold text-white">
+            {{ speaker.fullName }}
+          </h3>
+        </div>
+
+        <button
+          type="button"
+          class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-800/70 hover:text-white"
+          (click)="closeViewModal()"
+          aria-label="Close speaker details"
+        >
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- All Speaker Fields -->
+      <dl class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div class="glass-subtle p-3.5">
+          <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Speaker ID</dt>
+          <dd class="mt-1 font-mono text-sm text-slate-200">#{{ speaker.id }}</dd>
+        </div>
+        <div class="glass-subtle p-3.5">
+          <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Full Name</dt>
+          <dd class="mt-1 text-sm font-medium text-white">{{ speaker.fullName }}</dd>
+        </div>
+        <div class="glass-subtle p-3.5">
+          <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Email</dt>
+          <dd class="mt-1 text-sm text-sky-300 break-all">{{ speaker.email }}</dd>
+        </div>
+        <div class="glass-subtle p-3.5">
+          <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Phone</dt>
+          <dd class="mt-1 text-sm text-slate-200">{{ speaker.phone || 'Not provided' }}</dd>
+        </div>
+        <div class="glass-subtle p-3.5">
+          <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Organization</dt>
+          <dd class="mt-1 text-sm text-white">{{ speaker.organization || 'Not specified' }}</dd>
+        </div>
+        <div class="glass-subtle p-3.5">
+          <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Expertise</dt>
+          <dd class="mt-1 text-sm text-white">{{ speaker.expertise || 'Not specified' }}</dd>
+        </div>
+        <div class="glass-subtle p-3.5 sm:col-span-2">
+          <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Bio</dt>
+          <dd class="mt-1 text-sm whitespace-pre-line text-slate-200">
+            {{ speaker.bio || 'No biography provided.' }}
+          </dd>
+        </div>
+      </dl>
+
+      <!-- Sessions by this speaker -->
+      <div class="mt-6 border-t border-slate-800/70 pt-5">
+        <div class="mb-3 flex items-center justify-between gap-3">
+          <h4 class="font-display text-base font-semibold text-white">Sessions by this speaker</h4>
+          @if (!sessionsLoading() && !sessionsError()) {
+            <span class="text-xs text-slate-400">
+              {{ speakerSessions().length }}
+              {{ speakerSessions().length === 1 ? 'session' : 'sessions' }}
+            </span>
+          }
+        </div>
+
+        @if (sessionsLoading()) {
+          <app-loading-skeleton variant="list" [rows]="3" />
+        } @else if (sessionsError(); as sErr) {
+          <div class="glass-subtle flex flex-wrap items-center justify-between gap-3 border-rose-500/35 p-4" role="alert">
+            <p class="text-xs text-rose-200">{{ sErr.message }}</p>
+            <button
+              type="button"
+              class="btn-secondary py-1 px-3 text-xs"
+              (click)="loadSessionsForSpeaker(speaker.id)"
+            >
+              Retry
+            </button>
+          </div>
+        } @else if (speakerSessions().length === 0) {
+          <div class="glass-subtle p-5 text-center text-sm text-slate-400">
+            No sessions are currently assigned to this speaker.
+          </div>
+        } @else {
+          <div class="space-y-2.5">
+            @for (session of speakerSessions(); track session.id) {
+              <div class="glass-subtle flex flex-col gap-2 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <div class="min-w-0">
+                  <p class="font-medium text-white truncate">{{ session.title }}</p>
+                  <p class="mt-0.5 text-xs text-violet-300 truncate">
+                    {{ session.event.title }}
+                    <span class="text-slate-500">·</span>
+                    <span class="text-sky-300">{{ session.venue.name }}</span>
+                  </p>
+                </div>
+                <div class="shrink-0 text-xs text-slate-300 sm:text-right">
+                  <div>{{ session.startTime | date: 'MMM d, y, h:mm a' }}</div>
+                  <div class="text-slate-400">to {{ session.endTime | date: 'MMM d, y, h:mm a' }}</div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="mt-6 flex flex-wrap items-center justify-end gap-3 border-t border-slate-800/70 pt-4">
+        <button type="button" class="btn-secondary" (click)="editFromViewModal(speaker)">
+          Edit speaker
+        </button>
+        <button type="button" class="btn-gradient" (click)="closeViewModal()">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+}

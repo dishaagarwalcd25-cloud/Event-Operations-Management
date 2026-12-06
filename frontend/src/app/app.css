@@ -1,0 +1,31 @@
+.sidebar-shell {
+  background: linear-gradient(180deg, rgba(11, 16, 36, 0.9) 0%, rgba(7, 10, 24, 0.94) 100%);
+}
+
+.nav-link {
+  border: 1px solid transparent;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.nav-link:hover {
+  background: rgba(139, 92, 246, 0.1);
+  border-color: rgba(139, 92, 246, 0.22);
+  color: #f8fafc;
+}
+
+.nav-link-active {
+  color: #ffffff;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.26) 0%, rgba(59, 130, 246, 0.22) 100%);
+  border-color: rgba(139, 92, 246, 0.45);
+  box-shadow:
+    0 6px 20px -8px rgba(139, 92, 246, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.nav-link-active svg {
+  color: #c4b5fd;
+}
