@@ -60,3 +60,23 @@
   border-color: rgba(244, 63, 94, 0.55);
   color: #ffffff;
 }
+
+.map-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(30, 41, 59, 0.6) 25%,
+    rgba(71, 85, 105, 0.45) 50%,
+    rgba(30, 41, 59, 0.6) 75%
+  );
+  background-size: 200% 100%;
+  animation: mapShimmer 1.5s infinite linear;
+}
+
+@keyframes mapShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}

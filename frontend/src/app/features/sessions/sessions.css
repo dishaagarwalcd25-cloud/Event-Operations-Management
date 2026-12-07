@@ -83,3 +83,15 @@
   border-color: rgba(244, 63, 94, 0.55);
   color: #ffffff;
 }
+
+.action-btn-calendar {
+  color: #a5f3fc;
+  background: rgba(6, 182, 212, 0.12);
+  border-color: rgba(6, 182, 212, 0.28);
+}
+
+.action-btn-calendar:hover:not(:disabled) {
+  background: rgba(6, 182, 212, 0.24);
+  border-color: rgba(6, 182, 212, 0.55);
+  color: #ffffff;
+}

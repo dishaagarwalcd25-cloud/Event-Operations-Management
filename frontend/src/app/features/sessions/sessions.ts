@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, DOCUMENT } from '@angular/common';
 import { Component, computed, DestroyRef, HostListener, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -91,6 +91,31 @@ function formatLocalDateTimeSeconds(input: string): string {
   return trimmed;
 }
 
+function escapeIcsText(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/\r\n|\r|\n/g, '\\n')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,');
+}
+
+function formatIcsLocalDateTime(iso: string): string {
+  const normalized = formatLocalDateTimeSeconds(iso);
+  return normalized.replace(/[-:]/g, '').slice(0, 15);
+}
+
+function formatIcsUtcTimestamp(date: Date): string {
+  return date.toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+}
+
+function sanitizeIcsFileName(title: string): string {
+  const cleaned = title
+    .trim()
+    .replace(/[<>:"/\\|?*\x00-\x1f]/g, '-')
+    .replace(/\s+/g, ' ');
+  return `${cleaned || 'session'}.ics`;
+}
+
 const FIELD_LABELS: Record<SessionFieldName, string> = {
   title: 'Session title',
   description: 'Description',
@@ -125,6 +150,7 @@ export class SessionsComponent implements OnInit {
   private readonly toastService = inject(ToastService);
   private readonly confirmService = inject(ConfirmService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
 
   protected readonly sessions = signal<Session[]>([]);
   protected readonly events = signal<EventModel[]>([]);
@@ -532,6 +558,48 @@ export class SessionsComponent implements OnInit {
       return 0;
     }
     return Math.min(100, Math.round((session.sessionCapacity / session.venue.capacity) * 100));
+  }
+
+  protected downloadSessionIcs(session: Session, event?: globalThis.Event): void {
+    event?.stopPropagation();
+
+    const locationParts = [session.venue?.name, session.venue?.address]
+      .filter((part): part is string => typeof part === 'string' && part.trim().length > 0)
+      .map((part) => part.trim());
+    const location = locationParts.join(', ');
+    const description = `Event: ${session.event.title}\nSpeaker: ${session.speaker.fullName}`;
+
+    const lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//EventFlow//Event Operations Management//EN',
+      'CALSCALE:GREGORIAN',
+      'BEGIN:VEVENT',
+      `UID:session-${session.id}@eventflow.local`,
+      `DTSTAMP:${formatIcsUtcTimestamp(new Date())}`,
+      `DTSTART:${formatIcsLocalDateTime(session.startTime)}`,
+      `DTEND:${formatIcsLocalDateTime(session.endTime)}`,
+      `SUMMARY:${escapeIcsText(session.title)}`,
+      `LOCATION:${escapeIcsText(location)}`,
+      `DESCRIPTION:${escapeIcsText(description)}`,
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ];
+
+    const icsContent = `${lines.join('\r\n')}\r\n`;
+    const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+
+    const link = this.document.createElement('a');
+    link.href = url;
+    link.download = sanitizeIcsFileName(session.title);
+    link.style.display = 'none';
+    this.document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    this.toastService.info(`Calendar invite downloaded for "${session.title}".`);
   }
 
   protected async deleteSession(session: Session): Promise<void> {

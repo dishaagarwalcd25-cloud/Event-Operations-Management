@@ -596,6 +596,59 @@
         </div>
       </dl>
 
+      <!-- Location / Google Map -->
+      @if (venue.address.trim().length > 0) {
+        @let mapsSearchUrl = getGoogleMapsSearchUrl(venue);
+        <div class="mt-6 border-t border-slate-800/70 pt-5">
+          <div class="glass-subtle rounded-xl border border-slate-700/50 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h4 class="font-display text-base font-semibold text-white">Location</h4>
+                <p class="mt-0.5 text-xs text-slate-400">
+                  {{ venue.address }}@if (venue.city) {, {{ venue.city }}}
+                </p>
+              </div>
+              @if (mapsSearchUrl) {
+                <a
+                  [href]="mapsSearchUrl"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn-secondary py-1.5 px-3 text-xs"
+                >
+                  <svg class="h-3.5 w-3.5 text-sky-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                  </svg>
+                  <span>Open in Google Maps</span>
+                </a>
+              }
+            </div>
+
+            <div class="relative mt-3 h-64 w-full overflow-hidden rounded-xl border border-slate-700/60 bg-slate-900/60">
+              @if (!mapLoaded()) {
+                <div
+                  class="map-shimmer absolute inset-0 flex items-center justify-center"
+                  aria-hidden="true"
+                >
+                  <span class="rounded-full border border-slate-700/70 bg-slate-950/70 px-3 py-1 text-xs text-slate-300">
+                    Loading map...
+                  </span>
+                </div>
+              }
+              <iframe
+                class="h-full w-full border-0 transition-opacity duration-300"
+                [class.opacity-0]="!mapLoaded()"
+                [class.opacity-100]="mapLoaded()"
+                [src]="venue.address | googleMapsEmbed: venue.city"
+                [title]="'Google Map for ' + venue.name"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                (load)="mapLoaded.set(true)"
+              ></iframe>
+            </div>
+          </div>
+        </div>
+      }
+
       <!-- Sessions at this venue -->
       <div class="mt-6 border-t border-slate-800/70 pt-5">
         <div class="mb-3 flex items-center justify-between gap-3">

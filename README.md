@@ -229,3 +229,11 @@ The application was verified end-to-end using **Postman** against `http://localh
   - **5** sessions (with zero venue or speaker time overlaps)
   - **4** registrations (`2` `CONFIRMED`, `1` `CHECKED_IN`, `1` `CANCELLED`)
 - `frontend` production build can be verified anytime with `ng build` inside `frontend/`.
+
+
+## Additional Features
+
+- **Google Maps Embed on Venues**: Venue details modal displays a responsive embedded Google Map built from the venue address and city (with a loading shimmer and graceful fallback when address is empty) plus an "Open in Google Maps" external link.
+- **Add to Calendar (`.ics`) on Sessions**: Timetable cards and the session details modal include an "Add to calendar" button that generates an RFC 5545 compliant `.ics` calendar file in the browser and downloads it directly.
+- **CSV Export of Registrations**: Browser-side RFC 4180 CSV export (`registrations.csv`) of the currently filtered registration rows.
+- **Analytics Dashboard**: Live summary cards, active vs. cancelled registration donut chart, and upcoming event capacity fill-rate bar chart.

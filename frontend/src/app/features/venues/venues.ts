@@ -19,6 +19,10 @@ import {
   StatusBadgeComponent,
   ToastService,
 } from '../../shared';
+import {
+  buildGoogleMapsSearchUrl,
+  GoogleMapsEmbedPipe,
+} from '../../shared/google-maps-url.pipe';
 
 type VenueStatusFilter = 'ALL' | VenueStatus;
 type VenueFieldName =
@@ -76,6 +80,7 @@ const FIELD_LABELS: Record<VenueFieldName, string> = {
     StatusBadgeComponent,
     EmptyStateComponent,
     LoadingSkeletonComponent,
+    GoogleMapsEmbedPipe,
   ],
   templateUrl: './venues.html',
   styleUrl: './venues.css',
@@ -130,6 +135,7 @@ export class VenuesComponent implements OnInit {
   protected readonly venueSessions = signal<Session[]>([]);
   protected readonly sessionsLoading = signal(false);
   protected readonly sessionsError = signal<ApiErrorInfo | null>(null);
+  protected readonly mapLoaded = signal(false);
 
   // Row deletion state
   protected readonly deletingId = signal<number | null>(null);
@@ -322,6 +328,7 @@ export class VenuesComponent implements OnInit {
   }
 
   protected openViewModal(venue: Venue): void {
+    this.mapLoaded.set(false);
     this.viewingVenue.set(venue);
     this.loadSessionsForVenue(venue.id);
   }
@@ -331,6 +338,11 @@ export class VenuesComponent implements OnInit {
     this.venueSessions.set([]);
     this.sessionsError.set(null);
     this.sessionsLoading.set(false);
+    this.mapLoaded.set(false);
+  }
+
+  protected getGoogleMapsSearchUrl(venue: Venue): string | null {
+    return buildGoogleMapsSearchUrl(venue.address, venue.city);
   }
 
   protected editFromViewModal(venue: Venue): void {
