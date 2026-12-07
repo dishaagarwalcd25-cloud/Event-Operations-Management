@@ -8,6 +8,7 @@ import { EventService, RegistrationService, SessionService } from '../../core/se
 import { ApiErrorInfo, extractApiError } from '../../core/utils/api-error';
 import {
   ConfirmService,
+  ErrorPlugIllustrationComponent,
   LoadingSkeletonComponent,
   StatusBadgeComponent,
   ToastService,
@@ -16,7 +17,14 @@ import {
 @Component({
   selector: 'app-event-detail',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, RouterLink, StatusBadgeComponent, LoadingSkeletonComponent],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    RouterLink,
+    StatusBadgeComponent,
+    LoadingSkeletonComponent,
+    ErrorPlugIllustrationComponent,
+  ],
   templateUrl: './event-detail.html',
   styleUrl: './event-detail.css',
 })

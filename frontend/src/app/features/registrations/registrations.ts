@@ -21,9 +21,11 @@ import { ApiErrorInfo, extractApiError } from '../../core/utils/api-error';
 import {
   ConfirmService,
   EmptyStateComponent,
+  ErrorPlugIllustrationComponent,
   LoadingSkeletonComponent,
   StatusBadgeComponent,
   ToastService,
+  WaveDividerComponent,
 } from '../../shared';
 
 type RegistrationFieldName = 'eventId' | 'attendeeName' | 'attendeeEmail' | 'phone' | 'status';
@@ -64,6 +66,8 @@ const FIELD_LABELS: Record<RegistrationFieldName, string> = {
     StatusBadgeComponent,
     EmptyStateComponent,
     LoadingSkeletonComponent,
+    ErrorPlugIllustrationComponent,
+    WaveDividerComponent,
   ],
   templateUrl: './registrations.html',
   styleUrl: './registrations.css',

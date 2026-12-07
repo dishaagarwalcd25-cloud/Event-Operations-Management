@@ -32,3 +32,54 @@
     height 750ms cubic-bezier(0.22, 1, 0.36, 1),
     width 750ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+@keyframes drawStatIcon {
+  from {
+    stroke-dashoffset: 100;
+    opacity: 0.35;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.stat-draw-path {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: drawStatIcon 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.stat-icon-box,
+.stat-icon-svg {
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease,
+    filter 220ms ease;
+}
+
+.stat-card:hover .stat-icon-box {
+  transform: scale(1.06);
+  box-shadow:
+    0 0 22px rgba(139, 92, 246, 0.6),
+    0 0 12px rgba(56, 189, 248, 0.45);
+}
+
+.stat-card:hover .stat-icon-svg {
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.75));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stat-draw-path {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .donut-arc,
+  .bar-column,
+  .bar-fill,
+  .progress-fill,
+  .stat-icon-box,
+  .stat-icon-svg {
+    transition: none !important;
+  }
+}

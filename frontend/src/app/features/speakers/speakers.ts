@@ -15,8 +15,10 @@ import { ApiErrorInfo, extractApiError } from '../../core/utils/api-error';
 import {
   ConfirmService,
   EmptyStateComponent,
+  ErrorPlugIllustrationComponent,
   LoadingSkeletonComponent,
   ToastService,
+  WaveDividerComponent,
 } from '../../shared';
 
 type SpeakerFieldName = 'fullName' | 'email' | 'phone' | 'organization' | 'expertise' | 'bio';
@@ -43,7 +45,14 @@ const FIELD_LABELS: Record<SpeakerFieldName, string> = {
 @Component({
   selector: 'app-speakers',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, EmptyStateComponent, LoadingSkeletonComponent],
+  imports: [
+    DatePipe,
+    ReactiveFormsModule,
+    EmptyStateComponent,
+    LoadingSkeletonComponent,
+    ErrorPlugIllustrationComponent,
+    WaveDividerComponent,
+  ],
   templateUrl: './speakers.html',
   styleUrl: './speakers.css',
 })

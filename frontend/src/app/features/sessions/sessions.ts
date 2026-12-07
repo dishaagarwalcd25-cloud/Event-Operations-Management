@@ -16,9 +16,11 @@ import { ApiErrorInfo, extractApiError } from '../../core/utils/api-error';
 import {
   ConfirmService,
   EmptyStateComponent,
+  ErrorPlugIllustrationComponent,
   LoadingSkeletonComponent,
   StatusBadgeComponent,
   ToastService,
+  WaveDividerComponent,
 } from '../../shared';
 
 type ViewMode = 'timetable' | 'table';
@@ -137,6 +139,8 @@ const FIELD_LABELS: Record<SessionFieldName, string> = {
     StatusBadgeComponent,
     EmptyStateComponent,
     LoadingSkeletonComponent,
+    ErrorPlugIllustrationComponent,
+    WaveDividerComponent,
   ],
   templateUrl: './sessions.html',
   styleUrl: './sessions.css',

@@ -12,7 +12,12 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EventPayload, EventStatus } from '../../core/models';
 import { EventService } from '../../core/services';
 import { ApiErrorInfo, extractApiError } from '../../core/utils/api-error';
-import { LoadingSkeletonComponent, ToastService } from '../../shared';
+import {
+  ErrorPlugIllustrationComponent,
+  LoadingSkeletonComponent,
+  ToastService,
+  WaveDividerComponent,
+} from '../../shared';
 
 type EventFieldName =
   | 'eventCode'
@@ -75,7 +80,13 @@ const FIELD_LABELS: Record<EventFieldName, string> = {
 @Component({
   selector: 'app-event-form',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, LoadingSkeletonComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    LoadingSkeletonComponent,
+    ErrorPlugIllustrationComponent,
+    WaveDividerComponent,
+  ],
   templateUrl: './event-form.html',
   styleUrl: './event-form.css',
 })

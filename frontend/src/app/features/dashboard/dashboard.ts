@@ -4,6 +4,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DashboardSummary, DashboardTotals, EventStatus, UpcomingEventSummary } from '../../core/models';
 import { DashboardService } from '../../core/services';
 import { ApiErrorInfo, extractApiError } from '../../core/utils/api-error';
+import {
+  DashboardHeroIllustrationComponent,
+  ErrorPlugIllustrationComponent,
+  WaveDividerComponent,
+} from '../../shared';
 
 interface StatCardItem {
   key: keyof DashboardTotals;
@@ -38,7 +43,13 @@ const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [DatePipe, DecimalPipe],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    DashboardHeroIllustrationComponent,
+    ErrorPlugIllustrationComponent,
+    WaveDividerComponent,
+  ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })

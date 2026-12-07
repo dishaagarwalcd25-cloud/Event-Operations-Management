@@ -15,9 +15,11 @@ import { ApiErrorInfo, extractApiError } from '../../core/utils/api-error';
 import {
   ConfirmService,
   EmptyStateComponent,
+  ErrorPlugIllustrationComponent,
   LoadingSkeletonComponent,
   StatusBadgeComponent,
   ToastService,
+  WaveDividerComponent,
 } from '../../shared';
 import {
   buildGoogleMapsSearchUrl,
@@ -81,6 +83,8 @@ const FIELD_LABELS: Record<VenueFieldName, string> = {
     EmptyStateComponent,
     LoadingSkeletonComponent,
     GoogleMapsEmbedPipe,
+    ErrorPlugIllustrationComponent,
+    WaveDividerComponent,
   ],
   templateUrl: './venues.html',
   styleUrl: './venues.css',

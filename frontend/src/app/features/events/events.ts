@@ -9,9 +9,11 @@ import { ApiErrorInfo, extractApiError } from '../../core/utils/api-error';
 import {
   ConfirmService,
   EmptyStateComponent,
+  ErrorPlugIllustrationComponent,
   LoadingSkeletonComponent,
   StatusBadgeComponent,
   ToastService,
+  WaveDividerComponent,
 } from '../../shared';
 
 type EventStatusFilter = 'ALL' | EventStatus;
@@ -26,6 +28,8 @@ type EventStatusFilter = 'ALL' | EventStatus;
     StatusBadgeComponent,
     EmptyStateComponent,
     LoadingSkeletonComponent,
+    ErrorPlugIllustrationComponent,
+    WaveDividerComponent,
   ],
   templateUrl: './events.html',
   styleUrl: './events.css',

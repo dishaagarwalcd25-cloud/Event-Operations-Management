@@ -10,30 +10,38 @@
       </p>
     </div>
 
-    <button
-      type="button"
-      class="btn-gradient self-start sm:self-auto"
-      [disabled]="loading()"
-      (click)="loadDashboard()"
-    >
-      <svg
-        class="h-4 w-4"
-        [class.animate-spin]="loading()"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-        stroke-width="2"
-        aria-hidden="true"
+    <div class="flex items-center gap-4 self-start sm:self-auto">
+      <div class="hidden lg:block">
+        <app-dashboard-hero-illustration [size]="96" />
+      </div>
+
+      <button
+        type="button"
+        class="btn-gradient"
+        [disabled]="loading()"
+        (click)="loadDashboard()"
       >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 0 1-15.357-2m15.357 2H15"
-        />
-      </svg>
-      <span>{{ loading() ? 'Refreshing...' : 'Refresh' }}</span>
-    </button>
+        <svg
+          class="h-4 w-4"
+          [class.animate-spin]="loading()"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 0 1-15.357-2m15.357 2H15"
+          />
+        </svg>
+        <span>{{ loading() ? 'Refreshing...' : 'Refresh' }}</span>
+      </button>
+    </div>
   </div>
+
+  <app-wave-divider />
 
   <!-- Loading Skeleton State -->
   @if (loading()) {
@@ -93,15 +101,9 @@
       <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div class="flex items-start gap-4">
           <div
-            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-rose-400/30 bg-rose-500/15 text-rose-300"
+            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-rose-400/30 bg-rose-500/15"
           >
-            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
-              />
-            </svg>
+            <app-error-plug-illustration [size]="40" />
           </div>
           <div>
             <h3 class="font-display text-lg font-semibold text-white">
@@ -131,7 +133,7 @@
     >
       @for (card of statCards; track card.key; let idx = $index) {
         <article
-          class="glass hover-glow animate-slide-up p-5"
+          class="stat-card glass hover-glow animate-slide-up p-5"
           [style.animation-delay.ms]="idx * 55"
         >
           <div class="flex items-start justify-between gap-3">
@@ -146,12 +148,19 @@
             </div>
 
             <div
-              class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg {{ card.gradientClass }}"
+              class="stat-icon-box flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg {{ card.gradientClass }}"
               aria-hidden="true"
             >
-              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+              <svg class="stat-icon-svg h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
                 @for (d of card.iconPaths; track d) {
-                  <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="d" />
+                  <path
+                    class="stat-draw-path"
+                    pathLength="100"
+                    [style.animation-delay.ms]="idx * 90 + 120"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    [attr.d]="d"
+                  />
                 }
               </svg>
             </div>

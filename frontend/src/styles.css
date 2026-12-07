@@ -348,3 +348,12 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(139, 92, 246, 0.6);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-slide-up,
+  .hover-glow {
+    animation: none !important;
+    transition: none !important;
+  }
+}

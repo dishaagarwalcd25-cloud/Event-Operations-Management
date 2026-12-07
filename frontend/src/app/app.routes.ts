@@ -72,6 +72,8 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: 'dashboard',
+    title: 'EventFlow — Page Not Found',
+    data: { title: 'Page Not Found' },
+    loadComponent: () => import('./features/not-found/not-found').then((m) => m.NotFoundComponent),
   },
 ];
